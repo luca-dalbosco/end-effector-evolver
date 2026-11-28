@@ -114,4 +114,4 @@ Copyright © 2026 Luca Dalbosco and contributors. Released under the **GNU Gener
 
 Robot brand and model names belong to their owners; this project is not affiliated with them. Open CASCADE is licensed under LGPL 2.1 with an exception.
 
-Designed by Luca Dalbosco · co-coded with Claude.
+Designed by Luca Dalbosco · co-coded with Claude Code.
