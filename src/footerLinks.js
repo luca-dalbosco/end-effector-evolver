@@ -36,7 +36,7 @@ const LIBS = [
 const WELCOME = {
   video: './demo.mp4', // intro video, file in public/ (empty = shows "coming soon")
   intro: `<p><strong>End Effector Evolver</strong> (EEEvolver)<br>
-    <small>Designed by Luca Dalbosco · co-coded with Claude</small></p>
+    <small>Designed by Luca Dalbosco · co-coded with Claude Code</small></p>
     <p>This tool builds a 3D-printable connector between your robot's flange and the part it will carry, such as a gripper or an actuator.
     Pick your robot, bring in your part, choose where the connector may attach and what it must avoid, then generate it.
     <strong>Bridge</strong> gives an instant solid wrap; <strong>Voxel</strong> grows a lighter, optimised structure.
@@ -76,7 +76,7 @@ const PAGES = {
         <a href="${LINKS.contact}" target="_blank" rel="noopener">Questions, bugs and ideas</a><br>
         <a href="${LINKS.donate}" target="_blank" rel="noopener">Support the project (Gumroad)</a>
       </p>
-      <p><small>Designed by Luca Dalbosco. Co-coded with Claude.</small></p>`,
+      <p><small>Designed by Luca Dalbosco. Co-coded with Claude Code.</small></p>`,
   },
     licence: {
     title: 'Licence',
