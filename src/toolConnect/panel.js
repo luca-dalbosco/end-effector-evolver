@@ -65,14 +65,15 @@ export function initPanel(C, host) {
   genNote.textContent = "Draft: designs the connector and clears the red zones, Flange Clearance and Bolt Clearance (orange ghost = the gap around red items), drops loose pieces. Normal and Fine refine the Draft on a finer voxel.";
   ui.typ = textBox("font-size:12px;margin-bottom:6px"); host.append(genNote, ui.typ);
   ui.bGo = btn("Generate Draft", () => (C.isDraft() ? C.generate() : C.refine())); ui.bStop = btn("Stop", () => C.stop());
-  ui.bGo.disabled = true; ui.bStop.disabled = true;
-  const progress = () => { const p = Object.assign(document.createElement("progress"), { max: 1, value: 0 }); p.style.cssText = "width:100%;margin-top:6px"; return p; };
+  ui.bGo.disabled = true; ui.bStop.disabled = true; ui.bStop.style.display = "none"; // Stop and the progress bars show only during a run
+  const progress = () => { const p = Object.assign(document.createElement("progress"), { max: 1, value: 0 }); p.style.cssText = "width:100%;margin-top:6px;display:none"; return p; };
   ui.bar = progress(); ui.prog = textBox(small); ui.clrOut = textBox(small);
   const stick = textBox("position:sticky;bottom:0;z-index:3;background:var(--bg);padding:6px 0;border-top:1px solid var(--line)");
   stick.append(ui.bGo, ui.bStop, ui.bar); host.append(stick, ui.prog, ui.clrOut);
   ui.rfBar = progress(); ui.refOut = textBox(small); host.append(ui.rfBar, ui.refOut);
   ui.sumOut = textBox("font-size:13px;line-height:1.6;margin-top:8px;font-weight:600"); host.append(ui.sumOut); // moved under the result of the active method
 
+  const fromPost = host.children.length; // smoothing and re-cut need a finished Voxel result
   head(host, "Smoothing (optional)").append(help("smoothing"));
   const smRow = document.createElement("div"); smRow.className = "row"; smRow.innerHTML = "<label>Smoothing strength</label>";
   const smSel = document.createElement("select"); tc.smooth.strength.options.forEach((o) => smSel.add(new Option(o.label, o.id)));
@@ -86,6 +87,7 @@ export function initPanel(C, host) {
   head(host, "Re-cut clearances").append(help("reCut"));
   const bCut = btn("Cut clearance", () => C.smooth("smoothClear", {}, "Cutting…"));
   host.append(bCut);
+  const post = (ui.post = group(host, fromPost)); post.style.display = "none";
   const optB = group(host, fromOpt2);
 
   const selfBox = document.createElement("div"); ui.selfOut = textBox(small);
@@ -94,6 +96,7 @@ export function initPanel(C, host) {
   C.refreshers.push(() => {
     meth.set(S.method); optA.style.display = optB.style.display = S.method === "optimize" ? "" : "none"; brG.style.display = S.method === "bridge" ? "" : "none";
     const at = S.method === "bridge" ? ui.brOut : ui.refOut; if (ui.sumOut.previousSibling !== at) at.after(ui.sumOut); // weight readout under the active method's result
+    post.style.display = C.canClear ? "" : "none";
     bSmooth.disabled = bCut.disabled = bUnsmooth.disabled = C.busy() || !C.canClear || C.workerLevel !== S.ref;
     const o = tc.smooth.strength.options.find((x) => x.passes === S.sp); if (o) smSel.value = o.id;
     selfBox.style.display = C.advanced ? "" : "none";

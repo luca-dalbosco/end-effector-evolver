@@ -17,7 +17,7 @@ export function initPreview(C) {
   C.clearPrev = () => { C.prev.forEach(drop); C.prev = []; C.clearGhost(); };
   C.clearCoarseGhost = () => { if (C.coarseGhost) { drop(C.coarseGhost); C.coarseGhost = null; } };
   C.clearResult = () => {
-    C.canClear = C.bridged = false; C.ui.clrOut.textContent = ""; C.ui.smOut.textContent = ""; C.vol = C.sag = C.over = null; C.showSummary();
+    C.canClear = C.bridged = false; C.ui.clrOut.textContent = ""; C.ui.smOut.textContent = ""; C.ui.post.style.display = "none"; C.vol = C.sag = C.over = null; C.showSummary();
     if (C.result) { drop(C.result); C.result = null; }
   };
   C.showResult = (d) => { C.clearResult(); C.result = C.meshOf(d, mats.res); };

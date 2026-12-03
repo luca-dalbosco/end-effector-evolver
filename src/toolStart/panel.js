@@ -28,9 +28,9 @@ export function initToolStart({ geo, $, startGroup, list }) {
   // ---------- controls ----------
   let host = $("controls"); // rows go into the current section body
   const sec = (title, helpId, parent = $("controls")) => { const s = section(title, helpId); parent.append(s.box); host = s.body; };
-  function row(label, el, used = () => true, hidden = () => false, helpId) {
+  function row(label, el, used = () => true, hidden = () => false, helpId) { // a row that does not apply is not shown
     const d = document.createElement("div"); d.className = "row"; d.innerHTML = `<label>${label}</label>`; if (helpId) d.firstChild.append(help(helpId)); d.append(el); host.append(d);
-    refreshers.push(() => { d.classList.toggle("off", !used()); d.style.display = hidden() ? "none" : ""; });
+    refreshers.push(() => (d.style.display = used() && !hidden() ? "" : "none"));
   }
   function select(label, getOpts, get, set, used, optOk = () => true, helpId) {
     const s = document.createElement("select"); let sig = null;
@@ -44,7 +44,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   }
   function check(label, get, set, hidden, helpId) { const l = document.createElement("label"), c = document.createElement("input"); c.type = "checkbox"; c.onchange = () => { const b = snap(); set(c.checked); refreshAll(); schedule(); undoable(plain(label), c.checked ? "on" : "off", b); }; l.append(c, " " + label); if (helpId) l.append(help(helpId)); row("", l, () => true, hidden); refreshers.push(() => (c.checked = get())); }
   function slider(label, cfg, get, set, used = () => true, hidden = () => false, helpId) {
-    const nr = numberRow({ label, cfg, help: helpId, get, set, live: refreshAll, commit: schedule, clamp: () => !advanced, note: recNote(cfg), hidden, off: () => !used(), lockSlider: () => advanced });
+    const nr = numberRow({ label, cfg, help: helpId, get, set, live: refreshAll, commit: schedule, clamp: () => !advanced, note: recNote(cfg), hidden: () => hidden() || !used(), lockSlider: () => advanced });
     host.append(nr.el); refreshers.push(nr.refresh);
   }
   const refreshAll = () => refreshers.forEach((f) => f());
@@ -81,7 +81,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   check("Wall keys (fit the flange pockets)", () => settings.wallKeys, (v) => (settings.wallKeys = v), () => !hasPockets(), "wallKeys");
   slider("Thickness (mm)", ts.thickness, () => settings.thickness, (v) => (settings.thickness = v), undefined, undefined, "thickness");
   slider("Plate edge margin (mm)", ts.plateEdgeMargin, () => settings.plateMargin, (v) => (settings.plateMargin = v), undefined, undefined, "plateMargin");
-  select("Dowel", () => ts.dowel.mode.options, () => settings.dowelMode, (v) => (settings.dowelMode = v), () => !!g()?.locatingPin, (o) => !(o.id === "printedPin" && !hasSpigot()), "dowel");
+  select("Dowel", () => ts.dowel.mode.options, () => settings.dowelMode, (v) => (settings.dowelMode = v), () => !!g()?.locatingPin && hasSpigot(), undefined, "dowel"); // without a spigot the only choice is the hole
   select("Screw head seat", () => ts.screwClearance.headSeat.options, () => settings.headSeat, (v) => (settings.headSeat = v), undefined, undefined, "headSeat");
   sec("Tolerances", "tolerances");
   const T = (k, label, used) => slider(label, tolCfg[k], () => settings.tolerances[k], (v) => (settings.tolerances[k] = v), used);
@@ -89,11 +89,11 @@ export function initToolStart({ geo, $, startGroup, list }) {
   T("spigot", "Spigot tolerance (mm)", hasSpigot);
   T("collar", "Collar tolerance (mm)", hasCollar);
   T("dowelHole", "Dowel hole tolerance (mm)", () => settings.dowelMode === "hole" && !!g()?.locatingPin);
-  T("dowelPin", "Printed dowel tolerance (mm)", () => settings.dowelMode === "printedPin");
+  T("dowelPin", "Printed dowel tolerance (mm)", () => settings.dowelMode === "printedPin" && !!g()?.locatingPin);
   sec("Finish & export", undefined, $("exportA"));
   check("Chamfer, faces toward the robot", () => settings.chamfer.robotFacing, (v) => (settings.chamfer.robotFacing = v));
   check("Chamfer, faces away from the robot", () => settings.chamfer.awayFacing, (v) => (settings.chamfer.awayFacing = v));
-  slider("Chamfer size (mm)", ts.chamfer.size, () => settings.chamfer.size, (v) => (settings.chamfer.size = v), () => true, () => !advanced);
+  slider("Chamfer size (mm)", ts.chamfer.size, () => settings.chamfer.size, (v) => (settings.chamfer.size = v), () => settings.chamfer.robotFacing || settings.chamfer.awayFacing, () => !advanced);
   const ex = document.createElement("div"); ex.className = "row"; ex.innerHTML = '<label>Export robot side</label><button data-f="step">STEP</button><button data-f="stl">STL</button><button data-f="3mf">3MF</button>'; host.append(ex);
   document.addEventListener("advanced", (e) => { if (e.detail.stage !== "A") return; advanced = e.detail.on; if (!advanced) settings.chamfer.size = ts.chamfer.size.default; refreshAll(); schedule(); });
   const stageA = ["controls", "msg", "exportA"].map($);

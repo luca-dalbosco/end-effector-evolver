@@ -26,7 +26,9 @@ export function initRun(C) {
   C.setInfo = (cls, html) => { ui.info.className = cls; ui.info.innerHTML = html; };
   C.setPhase = (p) => { // see C.phase in index.js
     const on = p !== "idle"; C.phase = p; C.panel.querySelectorAll("input,select,button").forEach((x) => (x.disabled = on));
-    ui.bStop.disabled = !on; if (!on) { ui.bGo.disabled = !C.lastStats; C.sync(); }
+    ui.bStop.disabled = !on; ui.bStop.style.display = on ? "" : "none";
+    ui.bar.style.display = on && p !== "refining" ? "" : "none"; ui.rfBar.style.display = p === "refining" ? "" : "none";
+    if (!on) { ui.bGo.disabled = !C.lastStats; C.sync(); }
   };
   function showEstimate() {
     if (!C.lastStats) return;

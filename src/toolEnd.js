@@ -15,6 +15,7 @@ export function initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view })
   const limit = te.maxFileSizeMB.default; // internal limit: edit it in data/toolEnd.json, not shown in the UI
   let part = null, partKind = null, cur = null, stage = "A", primKind = te.primitives[0].id, primSize = te.primitiveSize.default, tool = "move", uniform = true;
   const mine = []; // list entries that are tool-end parts (the flange is not in here)
+  let applyBtn = null, selBlk = null; // shown only when they apply (see syncGizmo)
   let sidN = 0; // each part gets an id; the worker keeps its B-rep under it
   const dom = renderer.domElement;
 
@@ -48,7 +49,8 @@ export function initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view })
   function syncGizmo() {
     const on = stage === "B";
     gizmos.forEach((g) => { const act = on && !!part && gizmoOf[tool] === g; g.enabled = act; g.getHelper().visible = act; });
-    bar.show(on); for (const id of ["move", "rotate", "scale"]) bar.enable(id, on && !!part); bar.enable("snap", on);
+    bar.show(on && (!!part || tool === "snap")); for (const id of ["move", "rotate", "scale"]) bar.enable(id, on && !!part); bar.enable("snap", on); // no part = no boxes
+    if (applyBtn) { applyBtn.style.display = cur?.kind ? "" : "none"; selBlk.style.display = part ? "" : "none"; }
   }
   function onTool(id) { // the bar changed the active tool (null = none)
     tool = id;
@@ -213,8 +215,8 @@ export function initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view })
   const prim = blk("Add a primitive");
   kindSel.style.marginBottom = "4px"; prim.append(kindSel);
   numRow("Size (mm)", te.primitiveSize, () => primSize, (v) => { primSize = v; }, false, prim, "primitiveSize");
-  prim.append(btn("Add primitive", sendPrim), btn("Apply to selected primitive", applyPrim));
-  blk("Selected part").append(btn("Remove selected part", () => cur && list.remove(cur)));
+  applyBtn = btn("Apply to selected primitive", applyPrim); prim.append(btn("Add primitive", sendPrim), applyBtn);
+  selBlk = blk("Selected part"); selBlk.append(btn("Remove selected part", () => cur && list.remove(cur)));
   body.append(msg);
 
   // ---------- tool bar at the top of the 3D view (stage B): Move, Rotate, Scale, Snap; each tool's boxes drop down under it ----------
@@ -257,7 +259,7 @@ export function initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view })
     bar.panel("scale").append(g, u.el, foot("s", "scale"));
   }
   bar.panel("snap").append(snapMsg, help("snapFaces"));
-  bar.set("move");
+  bar.set("move"); // also hides what does not apply yet
   refresh();
   // stage C still works with one part: the selected one, or the newest if the flange is selected
   return { getPart: () => part ?? mine[mine.length - 1]?.object ?? null };

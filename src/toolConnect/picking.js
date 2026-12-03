@@ -47,11 +47,14 @@ export function initPicking(C, host) {
   head(host, "Connection and avoid");
   const connBox = box(), avBox = box();
   connBox.style.marginBottom = "4px"; avBox.style.margin = "10px 0 4px";
-  host.append(connBox, btn("Reset connection faces", () => act("Reset connection faces", () => picked.splice(0).forEach(dropEntry))));
-  host.append(avBox, btn("Reset avoided", () => act("Reset avoided", () => avoid.splice(0).forEach(dropEntry))));
+  const bConn = btn("Reset connection faces", () => act("Reset connection faces", () => picked.splice(0).forEach(dropEntry)));
+  const bAv = btn("Reset avoided", () => act("Reset avoided", () => avoid.splice(0).forEach(dropEntry)));
+  host.append(connBox, bConn, avBox, bAv);
   const gaps = document.createElement("div"); gaps.style.marginTop = "10px"; host.append(gaps);
-  numRow(C, gaps, "Avoided objects gap (mm)", tc.avoid.objectGrowMm, "gapObj", undefined, undefined, "gapObjects");
-  numRow(C, gaps, "Avoided faces gap (mm)", tc.avoid.faceExtrudeMm, "gapFace", undefined, undefined, "gapFaces");
+  const none = (kind) => !avoid.some((en) => en.kind === kind); // a gap only shows once something of its kind is avoided
+  numRow(C, gaps, "Avoided objects gap (mm)", tc.avoid.objectGrowMm, "gapObj", () => none("obj"), undefined, "gapObjects");
+  numRow(C, gaps, "Avoided faces gap (mm)", tc.avoid.faceExtrudeMm, "gapFace", () => none("face"), undefined, "gapFaces");
+  C.refreshers.push(() => { bConn.style.display = picked.length ? "" : "none"; bAv.style.display = avoid.length ? "" : "none"; });
   const looseBox = box(); host.append(looseBox);
 
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
