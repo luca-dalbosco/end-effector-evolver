@@ -18,6 +18,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   const cur = { flange: flanges.find(ready) };
   const tolCfg = ts.tolerances;
   const settings = { fitMode: ts.fitMode.default, thickness: ts.thickness.default, dowelMode: ts.dowel.mode.default, headSeat: ts.screwClearance.headSeat.default,
+    sacrificialLayer: ts.sacrificialLayer.default, layerHeight: ts.sacrificialLayer.layerHeight.default,
     plateMargin: ts.plateEdgeMargin.default, spigotStyle: ts.spigotStyle.default, wallKeys: ts.wallKeys.default, chamfer: { robotFacing: false, awayFacing: false, size: ts.chamfer.size.default },
     tolerances: Object.fromEntries(Object.entries(tolCfg).filter(([, v]) => typeof v === "object").map(([k, v]) => [k, v.default])) };
   let advanced = false, timer = null, startInfo = null, startOk = false;
@@ -66,22 +67,27 @@ export function initToolStart({ geo, $, startGroup, list }) {
   select("Robot model", () => [...models().map((f) => ({ id: f.id, label: f.model + (ready(f) ? "" : " (data needed)") })), ADD], () => cur.flange.id,
     (v) => { if (v === ADD.id) return openForm(); cur.flange = flanges.find((f) => f.id === v); fixSettings(); }, undefined, (o) => o.id === ADD.id || ready(flanges.find((f) => f.id === o.id)));
   const hasSocket = () => g()?.centreHole?.depth > 0; // a centre hole without a known depth only cuts the Plate hole
-  function fixSettings() { if (settings.fitMode === "plate-spigot" && !hasSocket()) settings.fitMode = "plate"; if (settings.fitMode === "plate-spigot-collar" && !(hasSocket() && g()?.raisedSpigot)) settings.fitMode = "plate"; if (settings.fitMode === "plate") settings.dowelMode = "hole"; }
-  const fitOk = (o) => o.id === "plate" || (hasSocket() && (o.id === "plate-spigot" || !!g()?.raisedSpigot));
+  const hasSpigot = () => settings.fitMode.startsWith("plate-spigot"), hasCollar = () => settings.fitMode.endsWith("collar");
+  const fitOk = (o) => (!o.id.startsWith("plate-spigot") || hasSocket()) && (!o.id.endsWith("collar") || !!g()?.raisedSpigot);
+  function fixSettings() { if (!fitOk({ id: settings.fitMode })) settings.fitMode = "plate"; if (!hasSpigot()) settings.dowelMode = "hole"; }
   sec("Fit");
   select("Fit mode", () => ts.fitMode.options, () => settings.fitMode, (v) => { settings.fitMode = v; fixSettings(); }, undefined, fitOk, "fitMode");
-  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), undefined, undefined, "spigot"); // in Plate mode: Full = closed plate
-  const hasPockets = () => settings.fitMode !== "plate" && !!(g()?.centreHole?.wallPockets || (settings.fitMode === "plate-spigot-collar" && (g()?.raisedSpigot?.wallPockets || g()?.raisedSpigot?.wallFlats)));
+  const supports = line("warn", "⚠ Plate + Spigot will need supports under the plate when printing."); host.append(supports); // right under the menu, where it is seen
+  refreshers.push(() => (supports.style.display = settings.fitMode === "plate-spigot" ? "" : "none"));
+  check("Sacrificial layer for hole accuracy", () => settings.sacrificialLayer, (v) => (settings.sacrificialLayer = v), () => !hasCollar(), "sacrificialLayer");
+  slider("Layer height (mm)", ts.sacrificialLayer.layerHeight, () => settings.layerHeight, (v) => (settings.layerHeight = v), undefined, () => !(hasCollar() && settings.sacrificialLayer), "layerHeight");
+  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), undefined, undefined, "spigot"); // without a spigot: Full = closed plate
+  const hasPockets = () => !!((hasSpigot() && g()?.centreHole?.wallPockets) || (hasCollar() && (g()?.raisedSpigot?.wallPockets || g()?.raisedSpigot?.wallFlats)));
   check("Wall keys (fit the flange pockets)", () => settings.wallKeys, (v) => (settings.wallKeys = v), () => !hasPockets(), "wallKeys");
   slider("Thickness (mm)", ts.thickness, () => settings.thickness, (v) => (settings.thickness = v), undefined, undefined, "thickness");
   slider("Plate edge margin (mm)", ts.plateEdgeMargin, () => settings.plateMargin, (v) => (settings.plateMargin = v), undefined, undefined, "plateMargin");
-  select("Dowel", () => ts.dowel.mode.options, () => settings.dowelMode, (v) => (settings.dowelMode = v), () => !!g()?.locatingPin, (o) => !(o.id === "printedPin" && settings.fitMode === "plate"), "dowel");
+  select("Dowel", () => ts.dowel.mode.options, () => settings.dowelMode, (v) => (settings.dowelMode = v), () => !!g()?.locatingPin, (o) => !(o.id === "printedPin" && !hasSpigot()), "dowel");
   select("Screw head seat", () => ts.screwClearance.headSeat.options, () => settings.headSeat, (v) => (settings.headSeat = v), undefined, undefined, "headSeat");
   sec("Tolerances", "tolerances");
   const T = (k, label, used) => slider(label, tolCfg[k], () => settings.tolerances[k], (v) => (settings.tolerances[k] = v), used);
   T("screwHole", "Screw hole tolerance (mm)");
-  T("spigot", "Spigot tolerance (mm)", () => settings.fitMode !== "plate");
-  T("collar", "Collar tolerance (mm)", () => settings.fitMode === "plate-spigot-collar");
+  T("spigot", "Spigot tolerance (mm)", hasSpigot);
+  T("collar", "Collar tolerance (mm)", hasCollar);
   T("dowelHole", "Dowel hole tolerance (mm)", () => settings.dowelMode === "hole" && !!g()?.locatingPin);
   T("dowelPin", "Printed dowel tolerance (mm)", () => settings.dowelMode === "printedPin");
   sec("Finish & export", undefined, $("exportA"));
