@@ -12,6 +12,16 @@ export const download = (file, data) => { // hands a file from memory to the bro
 export const plainLabel = (l) => l.replace(/\s*\(.*\)$/, ""); // "Thickness (mm)" → "Thickness", for undo messages
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); // for text put inside innerHTML
 
+// Shows or hides a control that only applies sometimes. When it comes back, its area lights up for a moment (.fresh in index.html).
+// The first call only records the state, so nothing lights up while the app loads.
+export function reveal(e, on) {
+  const appeared = on && e.dataset.shown === "0";
+  e.dataset.shown = on ? "1" : "0"; e.style.display = on ? "" : "none";
+  if (!appeared) return;
+  e.classList.add("fresh");
+  e.addEventListener("animationend", () => e.classList.remove("fresh"), { once: true });
+}
+
 // one floating tip box for every "?" (shows on hover, and on tap/click until you click elsewhere)
 let tip = null, pinned = null;
 function showTip(icon) {
@@ -118,7 +128,7 @@ export function numberRow(o) {
     from = o.get(); change(v); o.commit?.(); end();
   };
   function refresh() {
-    d.style.display = o.hidden?.() ? "none" : "";
+    reveal(d, !o.hidden?.());
     d.classList.toggle("off", !!o.off?.());
     const v = shown(o.get()); if (!Number.isFinite(v)) return; // greyed-out rows keep showing their value when they have one
     if (o.bounds) { const [lo, hi] = o.bounds(); r.min = lo; r.max = hi; }

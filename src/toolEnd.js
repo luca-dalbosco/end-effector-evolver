@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import te from "../data/toolEnd.json";
-import { section, help, numberRow, segmented, toggle } from "./ui.js";
+import { section, help, numberRow, segmented, toggle, reveal } from "./ui.js";
 import { record, isReplaying } from "./history.js";
 import { meshFrom, onViewClick } from "./viewer.js";
 import { initHover } from "./hover.js";
@@ -50,7 +50,7 @@ export function initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view })
     const on = stage === "B";
     gizmos.forEach((g) => { const act = on && !!part && gizmoOf[tool] === g; g.enabled = act; g.getHelper().visible = act; });
     bar.show(on && (!!part || tool === "snap")); for (const id of ["move", "rotate", "scale"]) bar.enable(id, on && !!part); bar.enable("snap", on); // no part = no boxes
-    if (applyBtn) { applyBtn.style.display = cur?.kind ? "" : "none"; selBlk.style.display = part ? "" : "none"; }
+    if (applyBtn) { reveal(applyBtn, !!cur?.kind); reveal(selBlk, !!part); }
   }
   function onTool(id) { // the bar changed the active tool (null = none)
     tool = id;

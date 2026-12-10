@@ -2,7 +2,7 @@
 // and the world-space triangles sent to the worker.
 import * as THREE from "three";
 import tc from "../../data/toolConnect.json";
-import { help, segmented, pick } from "../ui.js";
+import { help, segmented, pick, reveal } from "../ui.js";
 import { record } from "../history.js";
 import { onViewClick } from "../viewer.js";
 import { initHover } from "../hover.js";
@@ -54,7 +54,7 @@ export function initPicking(C, host) {
   const none = (kind) => !avoid.some((en) => en.kind === kind); // a gap only shows once something of its kind is avoided
   numRow(C, gaps, "Avoided objects gap (mm)", tc.avoid.objectGrowMm, "gapObj", () => none("obj"), undefined, "gapObjects");
   numRow(C, gaps, "Avoided faces gap (mm)", tc.avoid.faceExtrudeMm, "gapFace", () => none("face"), undefined, "gapFaces");
-  C.refreshers.push(() => { bConn.style.display = picked.length ? "" : "none"; bAv.style.display = avoid.length ? "" : "none"; });
+  C.refreshers.push(() => { reveal(bConn, !!picked.length); reveal(bAv, !!avoid.length); });
   const looseBox = box(); host.append(looseBox);
 
   const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;

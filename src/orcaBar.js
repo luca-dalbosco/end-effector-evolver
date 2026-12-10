@@ -1,4 +1,4 @@
-// Tool bar at the top of the 3D view (inspired by the top bar of Orca Slicer): icon buttons pick the active tool,
+// Tool bar at the top left of the 3D view (inspired by the top bar of Orca Slicer): icon buttons pick the active tool,
 // the tool's settings open in one panel under the bar. Click the active button again to switch the tool off.
 import { el } from "./ui.js";
 
@@ -13,8 +13,8 @@ export const ICONS = {
 // tools = [{ id, title, icon }]; onTool(id or null) runs on every change. Returns { set, get, show, enable, panel(id) }.
 export function initOrcaBar({ view, tools, onTool }) {
   const bar = el("div"), wrap = el("div"), btns = {}, panels = {}; let now = null;
-  bar.style.cssText = "position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;display:none;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:6px";
-  wrap.style.cssText = "position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:5;display:none;width:300px;max-width:90%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;text-align:left";
+  bar.style.cssText = "position:absolute;top:42px;left:52px;z-index:5;display:none;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:6px";
+  wrap.style.cssText = "position:absolute;top:88px;left:52px;z-index:5;display:none;width:300px;max-width:calc(100% - 60px);box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;text-align:left";
   for (const t of tools) {
     const b = el("button"); b.type = "button"; b.title = t.title; b.innerHTML = t.icon;
     b.style.cssText = "width:38px;height:38px;padding:5px;margin:0;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:4px;background:none;color:var(--fg)";

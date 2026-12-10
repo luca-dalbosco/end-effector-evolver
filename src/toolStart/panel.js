@@ -3,7 +3,7 @@ import * as THREE from "three";
 import flangeData from "../../data/flanges.json";
 import ts from "../../data/toolStart.json";
 import exportCfg from "../../data/export.json";
-import { section, help, line, download, numberRow, recNote, plainLabel as plain } from "../ui.js";
+import { section, help, line, download, numberRow, recNote, reveal, plainLabel as plain } from "../ui.js";
 import { serial } from "../rpc.js";
 import { record } from "../history.js";
 import { store } from "../store.js";
@@ -30,7 +30,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   const sec = (title, helpId, parent = $("controls")) => { const s = section(title, helpId); parent.append(s.box); host = s.body; };
   function row(label, el, used = () => true, hidden = () => false, helpId) { // a row that does not apply is not shown
     const d = document.createElement("div"); d.className = "row"; d.innerHTML = `<label>${label}</label>`; if (helpId) d.firstChild.append(help(helpId)); d.append(el); host.append(d);
-    refreshers.push(() => (d.style.display = used() && !hidden() ? "" : "none"));
+    refreshers.push(() => reveal(d, used() && !hidden()));
   }
   function select(label, getOpts, get, set, used, optOk = () => true, helpId) {
     const s = document.createElement("select"); let sig = null;
@@ -73,7 +73,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   sec("Fit");
   select("Fit mode", () => ts.fitMode.options, () => settings.fitMode, (v) => { settings.fitMode = v; fixSettings(); }, undefined, fitOk, "fitMode");
   const supports = line("warn", "⚠ Plate + Spigot will need supports under the plate when printing."); host.append(supports); // right under the menu, where it is seen
-  refreshers.push(() => (supports.style.display = settings.fitMode === "plate-spigot" ? "" : "none"));
+  refreshers.push(() => reveal(supports, settings.fitMode === "plate-spigot"));
   check("Sacrificial layer for hole accuracy", () => settings.sacrificialLayer, (v) => (settings.sacrificialLayer = v), () => !hasCollar(), "sacrificialLayer");
   slider("Layer height (mm)", ts.sacrificialLayer.layerHeight, () => settings.layerHeight, (v) => (settings.layerHeight = v), undefined, () => !(hasCollar() && settings.sacrificialLayer), "layerHeight");
   select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), undefined, undefined, "spigot"); // without a spigot: Full = closed plate

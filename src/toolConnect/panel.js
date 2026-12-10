@@ -1,7 +1,7 @@
 // Generation section of the stage 3 panel: Bridge | Voxel switch, voxel and load settings, Generate, smoothing, self-test.
 // The text outputs are kept in C.ui for the reply handlers (run.js).
 import tc from "../../data/toolConnect.json";
-import { help, segmented } from "../ui.js";
+import { help, segmented, reveal } from "../ui.js";
 import { head, btn, textBox, numRow, group } from "./rows.js";
 import { initLevels } from "./levels.js";
 
@@ -44,7 +44,7 @@ export function initPanel(C, host) {
   gRow.append(gSel); host.append(gRow);
   for (const a of ["x", "y", "z"]) numRow(C, host, `Extra force ${a.toUpperCase()} (N)`, tc.extraForceN, "f" + a, () => !C.advanced, false);
   C.refreshers.push(() => {
-    gSel.value = S.gdir; gRow.style.display = C.advanced ? "" : "none";
+    gSel.value = S.gdir; reveal(gRow, C.advanced);
     loadInfo.textContent = `One force on the tool: ${Math.hypot(...C.forceVec()).toFixed(0)} N (${S.mass} kg × ${S.accel} × 9.81` + (S.fx || S.fy || S.fz ? " + extra" : "") + `), the yellow arrow in the 3D view.`;
     C.drawArrow();
   });
@@ -87,7 +87,7 @@ export function initPanel(C, host) {
   head(host, "Re-cut clearances").append(help("reCut"));
   const bCut = btn("Cut clearance", () => C.smooth("smoothClear", {}, "Cutting…"));
   host.append(bCut);
-  const post = (ui.post = group(host, fromPost)); post.style.display = "none";
+  const post = (ui.post = group(host, fromPost)); reveal(post, false);
   const optB = group(host, fromOpt2);
 
   const selfBox = document.createElement("div"); ui.selfOut = textBox(small);
@@ -96,9 +96,9 @@ export function initPanel(C, host) {
   C.refreshers.push(() => {
     meth.set(S.method); optA.style.display = optB.style.display = S.method === "optimize" ? "" : "none"; brG.style.display = S.method === "bridge" ? "" : "none";
     const at = S.method === "bridge" ? ui.brOut : ui.refOut; if (ui.sumOut.previousSibling !== at) at.after(ui.sumOut); // weight readout under the active method's result
-    post.style.display = C.canClear ? "" : "none";
+    reveal(post, C.canClear);
     bSmooth.disabled = bCut.disabled = bUnsmooth.disabled = C.busy() || !C.canClear || C.workerLevel !== S.ref;
     const o = tc.smooth.strength.options.find((x) => x.passes === S.sp); if (o) smSel.value = o.id;
-    selfBox.style.display = C.advanced ? "" : "none";
+    reveal(selfBox, C.advanced);
   });
 }
