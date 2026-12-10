@@ -1,6 +1,6 @@
 // Talking to the stage 3 worker (voxelWorker.js): requests, their reply handlers, the time estimate and the panel lock.
 import tc from "../../data/toolConnect.json";
-import { esc } from "../ui.js";
+import { esc, reveal } from "../ui.js";
 import { rpc, serial } from "../rpc.js";
 import { solidCentroid } from "../geom/voxelize.js";
 import { solveCheck } from "../geom/solveCheck.js";
@@ -26,7 +26,9 @@ export function initRun(C) {
   C.setInfo = (cls, html) => { ui.info.className = cls; ui.info.innerHTML = html; };
   C.setPhase = (p) => { // see C.phase in index.js
     const on = p !== "idle"; C.phase = p; C.panel.querySelectorAll("input,select,button").forEach((x) => (x.disabled = on));
-    ui.bStop.disabled = !on; if (!on) { ui.bGo.disabled = !C.lastStats; C.sync(); }
+    ui.bStop.disabled = !on; ui.bStop.style.display = on ? "" : "none";
+    ui.bar.style.display = on && p !== "refining" ? "" : "none"; ui.rfBar.style.display = p === "refining" ? "" : "none";
+    if (!on) { ui.bGo.disabled = !C.lastStats; C.sync(); }
   };
   function showEstimate() {
     if (!C.lastStats) return;
@@ -157,7 +159,7 @@ export function initRun(C) {
   C.run = () => { // after any change: the bridge (Bridge) or the design space (Voxel)
     C.renderAvoid(); const st = getStart();
     if (!st) return C.setInfo("warn", "Robot side is not ready yet.");
-    const nothing = (msg) => { C.lastStats = null; ui.bGo.disabled = true; C.cog = null; C.drawArrow(); C.clearPrev(); C.clearResult(); C.setInfo("warn", msg); };
+    const nothing = (msg) => { C.lastStats = null; ui.bGo.disabled = true; C.cog = null; C.drawArrow(); C.clearPrev(); C.clearResult(); reveal(ui.post, false); C.setInfo("warn", msg); };
     if (!list.items().some((i) => i.deletable !== false)) return nothing("Add a part in step 2 (Tool) first.");
     if (!C.picked.length) return nothing("Pick \"Connect face\" and click one or more faces of the tool objects. They turn green.");
     C.cog = solidCentroid(C.endTris(true)); C.drawArrow();
@@ -177,7 +179,7 @@ export function initRun(C) {
     if (!C.lastStats || !vw) return;
     ui.refOut.textContent = ""; C.clearCoarseGhost(); C.reached = {}; C.gens = {}; C.workerLevel = null; C.levelWarn = "";
     predGen = C.lastStats.count * tc.estimate.cgIterationsPerStep * S.iters * tc.estimate.overheadFactor; // × secPerElem × 1000 = ms before learning
-    C.clearResult(); C.prev.forEach((x) => (x.visible = false));
+    C.clearResult(); reveal(ui.post, false); C.prev.forEach((x) => (x.visible = false)); // the old result is gone, and so are its tools
     C.setPhase("designing"); ui.bar.value = 0; ui.prog.textContent = "Starting… the first step is the slowest.";
     vw("optimize", { vf: S.vf, rmin: S.rmin, maxIter: S.iters, mass: S.mass, accel: S.accel, gdir: S.gdir, extra: [S.fx, S.fy, S.fz] }, onOptimize);
   };

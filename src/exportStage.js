@@ -1,6 +1,6 @@
 // Stage D: Export. Pick what goes in the file, the format and the mesh resolution. The geometry engine (worker.js) writes the file.
 import ex from "../data/export.json";
-import { download } from "./ui.js";
+import { download, reveal } from "./ui.js";
 
 export function initExport({ geo, $, list, toolEnd, toolConnect, getStart, getFlangeId }) {
   const S = { scope: ex.scope.default, withStart: ex.withToolStart.default, withEnd: ex.withToolEnd.default, format: ex.format.default, res: ex.resolution.default, tol: ex.toleranceMm.default, ang: ex.angleDeg.default };
@@ -72,10 +72,10 @@ export function initExport({ geo, $, list, toolEnd, toolConnect, getStart, getFl
 
   function refresh() {
     radios.forEach((r) => (r.checked = r.value === S.scope));
-    optBox.style.display = S.scope === "tool" ? "" : "none";
+    reveal(optBox, S.scope === "tool");
     cStart.checked = S.withStart; cEnd.checked = S.withEnd;    fmt.value = S.format; resSel.value = S.res; customOpt.hidden = S.res !== "custom";
-    resBox.style.display = S.format === "step" ? "none" : "";
-    advBox.style.display = advanced ? "" : "none"; tolIn.value = S.tol; angIn.value = S.ang;
+    reveal(resBox, S.format !== "step");
+    reveal(advBox, advanced); tolIn.value = S.tol; angIn.value = S.ang;
     fmtNote.textContent = S.format === "step"
       ? "Exact CAD faces for the robot side and the tool. The connector is a mesh, so STEP is not available while it is in the file."
       : S.format === "3mf" ? "One file. Every object stays a separate object inside it." : "One file for one object. With several objects you get a .zip with one STL each.";

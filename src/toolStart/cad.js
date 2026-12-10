@@ -25,7 +25,9 @@ const KEY_OVERLAP = 0.5; // how far a key sinks into the wall or plate so it fus
 // used when a setting is missing; every value comes from data/toolStart.json
 const TOL = ts.tolerances;
 export const DEFAULT_SETTINGS = {
-  fitMode: ts.fitMode.default, // plate | plate-spigot | plate-spigot-collar
+  fitMode: ts.fitMode.default, // plate | plate-collar | plate-spigot | plate-spigot-collar
+  sacrificialLayer: ts.sacrificialLayer.default, // collar modes: skin across the bridged holes
+  layerHeight: ts.sacrificialLayer.layerHeight.default,
   thickness: ts.thickness.default,
   tolerances: Object.fromEntries(Object.entries(TOL).filter(([, v]) => typeof v === "object").map(([k, v]) => [k, v.default])),
   plateMargin: ts.plateEdgeMargin.default,
@@ -119,13 +121,15 @@ export function buildToolStart(flange, userSettings = {}) {
   const t = s.thickness;
   const warnings = [];
   const errors = [];
-  const hasSpigot = s.fitMode !== "plate";
-  const hasCollar = s.fitMode === "plate-spigot-collar";
+  const hasSpigot = s.fitMode.startsWith("plate-spigot");
+  const hasCollar = s.fitMode.endsWith("collar");
   const hasCentre = !!g.centreHole, hasRaised = !!g.raisedSpigot, hasPin = !!g.locatingPin;
   if (hasSpigot && !(hasCentre && g.centreHole.depth > 0)) errors.push("This flange has no centre hole depth, so Plate + Spigot is not available.");
   if (hasCollar && !hasRaised) errors.push("This flange has no raised spigot, so the collar is not available.");
-  if (s.fitMode === "plate" && s.dowelMode === "printedPin" && hasPin)
-    errors.push("A printed dowel is not allowed in Plate mode: Plate prints flat from its base without supports.");
+  if (!hasSpigot && s.dowelMode === "printedPin" && hasPin)
+    errors.push("A printed dowel is not allowed in Plate and Plate + Collar: it cannot be printed without supports.");
+  const sacrificial = !!s.sacrificialLayer && hasCollar;
+  if (sacrificial && !(s.layerHeight > 0 && s.layerHeight < s.thickness)) errors.push("The sacrificial layer height must be above 0 and below the plate thickness.");
   if (!hasRaised && !g.outerDiameter) errors.push("Flange needs an outer diameter.");
   const tol = s.tolerances;
 
@@ -165,7 +169,8 @@ export function buildToolStart(flange, userSettings = {}) {
   const bore = full ? 0 : spigotOuter - 2 * t;
   const collarInner = hasRaised ? g.raisedSpigot.diameter + 2 * tol.collar : 0;
   const collarOuter = collarInner + 2 * t;
-  const baseDepth = Math.min(g.centreHole?.depth ?? Infinity, g.raisedSpigot?.height ?? Infinity);
+  // Plate + Collar never enters the centre hole, so only the raised spigot height limits it
+  const baseDepth = Math.min((hasCollar && !hasSpigot ? null : g.centreHole?.depth) ?? Infinity, g.raisedSpigot?.height ?? Infinity);
   const tolsUsed = [];
   if (hasSpigot) tolsUsed.push(tol.spigot);
   if (hasCollar) tolsUsed.push(tol.collar);
@@ -206,14 +211,14 @@ export function buildToolStart(flange, userSettings = {}) {
   const V = [];
   if (hasSpigot) {
     V.push({ p: [rb, -depth], ch: chRobot && rb > EPS }, { p: [rs, -depth], ch: chRobot }, { p: [rs, 0], ch: false });
-    if (hasCollar) {
-      V.push({ p: [rci, 0], ch: false }, { p: [rci, -depth], ch: chRobot }, { p: [rco, -depth], ch: chRobot });
-      if (rp > rco + EPS) V.push({ p: [rco, 0], ch: false }, { p: [rp, 0], ch: chRobot });
-    } else {
-      V.push({ p: [rp, 0], ch: chRobot });
-    }
   } else {
-    V.push({ p: [rb, 0], ch: chRobot && rb > EPS }, { p: [rp, 0], ch: chRobot });
+    V.push({ p: [rb, 0], ch: chRobot && rb > EPS });
+  }
+  if (hasCollar) {
+    V.push({ p: [rci, 0], ch: false }, { p: [rci, -depth], ch: chRobot }, { p: [rco, -depth], ch: chRobot });
+    if (rp > rco + EPS) V.push({ p: [rco, 0], ch: false }, { p: [rp, 0], ch: chRobot });
+  } else {
+    V.push({ p: [rp, 0], ch: chRobot });
   }
   V.push({ p: [rp, t], ch: chAway }, { p: [rb, t], ch: chAway && rb > EPS });
 
@@ -235,9 +240,9 @@ export function buildToolStart(flange, userSettings = {}) {
 
   // Wall keys (before the screw holes, so any overlap gets cut away)
   let keyCount = 0;
-  if (s.wallKeys && hasSpigot) {
+  if (s.wallKeys && (hasSpigot || hasCollar)) {
     const jobs = [];
-    if (g.centreHole?.wallPockets) jobs.push([g.centreHole.wallPockets, "spigot", rs, tol.spigot]);
+    if (hasSpigot && g.centreHole?.wallPockets) jobs.push([g.centreHole.wallPockets, "spigot", rs, tol.spigot]);
     if (hasCollar && g.raisedSpigot?.wallPockets) jobs.push([g.raisedSpigot.wallPockets, "collar", rci, tol.collar]);
     for (const [pk, kind, wallR, tl] of jobs) {
       const r = addWallKeys(body, pk, kind, wallR, tl, depth, warnings);
@@ -308,6 +313,15 @@ export function buildToolStart(flange, userSettings = {}) {
     warnings.push("Printed pin is not recommended: weaker and less accurate than a metal dowel.");
   }
 
+  // Sacrificial layer: added after all cuts, so it closes each bridged hole (and its chamfer) for one layer
+  if (sacrificial) {
+    const extra = 2 * ((chRobot ? c : 0) + ts.sacrificialLayer.overlap); // sinks into the plate so it fuses cleanly
+    const skin = (d, x = 0, y = 0) => (body = fuseWith(body, cyl(d + extra, 0, s.layerHeight, x, y)));
+    for (const deg of angles) skin(holeD, pcdR * Math.cos((deg * Math.PI) / 180), pcdR * Math.sin((deg * Math.PI) / 180));
+    if (hasPin && s.dowelMode === "hole") for (const [x, y] of pinSpots) skin(dowelD, x, y);
+    if (!hasSpigot && rb > EPS) skin(2 * rb); // with a spigot the bore stands on its wall, so it is no bridge
+  }
+
   return {
     ok: true,
     shape: body,
@@ -315,7 +329,7 @@ export function buildToolStart(flange, userSettings = {}) {
     errors,
     dims: { plateOuter, plateThickness: t, holeD, headD, seat, spigotOuter: hasSpigot ? spigotOuter : null,
             bore: hasSpigot ? bore : null, hasPin, collarInner: hasCollar ? collarInner : null,
-            collarOuter: hasCollar ? collarOuter : null, depth: hasSpigot ? depth : null, pinLength, centreHole: hasSpigot ? null : 2 * rb,
+            collarOuter: hasCollar ? collarOuter : null, depth: hasSpigot || hasCollar ? depth : null, pinLength, centreHole: hasSpigot ? null : 2 * rb,
             dowelD, keyCount, profile, chamferCuts, chamfer: { robot: chRobot, away: chAway, size: c },
             screws: { pcdR, angles, headH: head ? head.h : 0 } },
   };

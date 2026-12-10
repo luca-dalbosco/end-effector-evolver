@@ -21,6 +21,17 @@
         "note": "Best for printing from the base without supports. The dowel keeps the rotation aligned, but there is no centering spigot, so concentric alignment is weaker."
       },
       {
+        "id": "plate-collar",
+        "label": "Plate + Collar",
+        "includes": [
+          "plate",
+          "screw holes",
+          "dowel",
+          "collar"
+        ],
+        "note": "Centres on the flange raised spigot. Printed collar down, the plate inside the collar is a bridge."
+      },
+      {
         "id": "plate-spigot",
         "label": "Plate + Spigot",
         "includes": [
@@ -118,6 +129,7 @@
     "description": "Alignment feature that fixes the plate's rotation, matching the locating pin hole in the flange.",
     "includedIn": [
       "plate",
+      "plate-collar",
       "plate-spigot",
       "plate-spigot-collar"
     ],
@@ -138,7 +150,8 @@
           "recommended": false,
           "warning": "Not recommended: printed pins are weaker and less accurate than a metal dowel because of printing tolerance and strength limits.",
           "notAllowedIn": [
-            "plate"
+            "plate",
+            "plate-collar"
           ]
         }
       ]
@@ -148,7 +161,7 @@
     "plate": {
       "thickness": "t",
       "outerDiameter": "max(flange spigot diameter or outer diameter, collar outer diameter, 2 x (pitch circle radius + head cylinder diameter / 2 + plate edge margin)). Always sized for the screw head. With away-facing chamfers the margin grows by 2 x chamfer size.",
-      "centreHole": "plate: flange centre hole diameter, left empty. plate-spigot and plate-spigot-collar: spigot bore."
+      "centreHole": "plate and plate-collar: flange centre hole diameter, left empty. plate-spigot and plate-spigot-collar: spigot bore."
     },
     "spigot": {
       "outerDiameter": "flange centre hole diameter - 2 x spigot tolerance",
@@ -165,7 +178,7 @@
       "diameter": "screw nominal diameter + 2 x screw hole tolerance"
     },
     "screwArrangement": "The head cylinder of each screw must not overlap its neighbours. On the KR 4 R600 the closest screw centres are 12.05 apart, so cylinders up to 10 never overlap.",
-    "featureDepth": "Shared depth for the spigot and the collar: min(flange centre hole depth, flange spigot height) minus the larger of the spigot and collar tolerances. KR 4 R600: min(6, 5.5) = 5.5, minus 0.3 at the defaults = 5.2. Taking the larger tolerance guarantees neither feature bottoms out. In Plate mode (no spigot) a printed pin uses min(flange spigot height, centre hole depth) - spigot tolerance, capped by the flange pin depth minus the spigot tolerance.",
+    "featureDepth": "Shared depth for the spigot and the collar: min(flange centre hole depth, flange spigot height) minus the larger of the spigot and collar tolerances. KR 4 R600: min(6, 5.5) = 5.5, minus 0.3 at the defaults = 5.2. Taking the larger tolerance guarantees neither feature bottoms out. Plate + Collar: flange spigot height minus the collar tolerance. In Plate mode (no spigot) a printed pin uses min(flange spigot height, centre hole depth) - spigot tolerance, capped by the flange pin depth minus the spigot tolerance.",
     "dowelHole": {
       "diameter": "flange pin diameter + 2 x dowel hole tolerance",
       "includedIn": "all fit modes"
@@ -286,15 +299,32 @@
     ],
         "usedIn": [
       "plate",
+      "plate-collar",
       "plate-spigot",
       "plate-spigot-collar"
     ]
+  },
+  "sacrificialLayer": {
+    "description": "Optional one-layer skin across the holes that sit in a bridge (screw holes, dowel hole, and in Plate + Collar the centre hole), at the robot face of the plate. The printer bridges a solid surface, so the holes above come out round. Cut or drill it out after printing.",
+    "default": false,
+    "usedIn": [
+      "plate-collar",
+      "plate-spigot-collar"
+    ],
+    "overlap": 0.1,
+    "layerHeight": {
+      "min": 0.12,
+      "max": 0.28,
+      "step": 0.04,
+      "default": 0.2,
+      "note": "Set it to the layer height used in the slicer."
+    }
   },
   "wallKeys": {
     "description": "Some flanges have pockets cut into a wall (wallPockets in flanges.json). When on, the tool start gets one key per pocket so it locks into them.",
     "default": true,
     "spigotKeys": "Pockets in the flange centre hole wall: a key sticks out of the spigot wall. Plate + Spigot and Plate + Spigot + Collar.",
-    "collarKeys": "Pockets in the flange raised spigot wall: a key sticks inward from the collar wall. Plate + Spigot + Collar only.",
+    "collarKeys": "Pockets in the flange raised spigot wall: a key sticks inward from the collar wall. Plate + Collar and Plate + Spigot + Collar.",
     "keyDiameter": "pocket diameter - 2 x tolerance of the wall that touches it (spigot tolerance for spigot keys, collar tolerance for collar keys)",
     "keyLength": "min(shared depth, pocket depth - that tolerance), so the key ends on the same plane as the spigot or collar",
     "direction": "Angles are measured from the pin hole, seen from the tool side. 'clockwise' or 'counterclockwise' is set per flange in flanges.json.",
