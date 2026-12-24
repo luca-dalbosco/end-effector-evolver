@@ -30,7 +30,7 @@ export function initLevels(C, host) {
   const seg = segmented(R.levels.map((l) => ({ id: l.id, label: l.label })), (id) => C.selectLevel(id));
   const hint = document.createElement("div"); hint.className = "rec";
   row.append(seg.el, hint); host.append(row);
-  numRow(C, host, "Voxel target size (mm)", tc.voxelTarget, "vt", undefined, false, "voxelTarget");
+  numRow(C, host, "Voxel target size (mm)", tc.voxelTarget, "vt", () => !C.reached[first], false, "voxelTarget"); // only Normal and Fine use it
 
   C.refreshers.push(() => {
     const dsig = JSON.stringify([S.vf, S.rmin, S.iters, S.budget, S.mass, S.accel, S.gdir, S.fx, S.fy, S.fz]);
