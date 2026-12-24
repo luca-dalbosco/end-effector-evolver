@@ -66,6 +66,7 @@ test("fit mode: only what the flange allows; undo and redo bring settings back",
   await click(".rp-head"); await type("kr 3 d1200"); await wait(150); await click(".rp-item", "KUKA KR 3"); await built();
   assert.deepEqual(await js(`[...${row("Fit mode")}.querySelectorAll("option")].filter((o) => !o.disabled).map((o) => o.value)`), ["plate"]);
   await click(".rp-head"); await type("kr 4"); await wait(150); await click(".rp-item", "KUKA KR 4"); await built();
+  assert.equal(await js(`${row("Plate thickness")}.querySelector("input[type=number]").value`), "7.5", "KUKA asks for 1.5 x M5");
   await set("Fit mode", "plate-spigot"); await built(); assert.equal(await get("Fit mode"), "plate-spigot"); assert.match(await status(), /^Ready/);
   await js("document.activeElement?.blur()"); await key("z", 90, 2); await built(); assert.equal(await get("Fit mode"), "plate");
   await key("y", 89, 2); await built(); assert.equal(await get("Fit mode"), "plate-spigot");

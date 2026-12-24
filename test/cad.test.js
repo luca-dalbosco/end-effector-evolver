@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url), wasm = require.resolve("replicad-opencascadejs/wasm");
 globalThis.require = require; globalThis.__dirname = fileURLToPath(new URL(".", import.meta.resolve("replicad-opencascadejs/wasm")));
 const { initKernel, buildToolStart, DEFAULT_SETTINGS } = await import("../src/toolStart/cad.js");
-const { makeCylinder, measureVolume, getOC } = await import("replicad");
+const { defaultThickness } = await import("../src/toolStart/thickness.js");
+const { draw, makeCylinder, measureVolume, getOC } = await import("replicad");
 await initKernel({ wasmBinary: readFileSync(wasm) });
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8"));
@@ -82,4 +83,41 @@ test("robot side: impossible settings give a clear error, not a part", () => {
   for (const [fl, s] of [[f, { thickness: 0 }], [f, { fitMode: "plate", dowelMode: "printedPin" }], [bare, { fitMode: "plate-spigot" }], [bare, { fitMode: "plate-collar" }]]) {
     const r = buildToolStart(fl, s); assert.equal(r.ok, false, JSON.stringify(s)); assert.ok(r.errors.length && !r.shape);
   }
+});
+
+test("robot side: thickness starts at the maker's clamping length, builds in every fit mode, and a thinner plate warns", () => {
+  const want = { "kuka-kr4-r600": 7.5, "kuka-lbr-iisy-iso": 9, "kuka-kr60-3": 12 };
+  for (const f of flanges) {
+    const thickness = defaultThickness(f.geometry); assert.equal(thickness, want[f.id] ?? t, f.id);
+    if (!want[f.id]) continue;
+    for (const fitMode of modes(f.geometry)) { const r = build(f, { fitMode, thickness }); assert.ok(!r.warnings.some((w) => /under the screw head/.test(w))); r.shape.delete(); }
+    for (const s of [{ thickness: t }, { thickness, headSeat: "counterbore" }]) { const r = build(f, { fitMode: "plate", ...s }); assert.ok(r.warnings.some((w) => /under the screw head/.test(w)), `${f.id}: no warning`); r.shape.delete(); }
+  }
+});
+
+test("robot side: a flat-head screw (ISO 10642) sits flush in the countersink", () => {
+  const dk = { M3: 6.72, M5: 11.2, M6: 13.44, M8: 17.92, M10: 22.4 }; // theoretical head diameter, 90 degree cone
+  for (const f of flanges) {
+    const g = f.geometry, D = dk[g.threadedHoles.thread], T = 12, { shape } = build(f, { fitMode: "plate", headSeat: "countersink", thickness: T });
+    const M = parseFloat(g.threadedHoles.thread.slice(1)), k = (D - M) / 2;
+    for (const [x, y] of screws(g)) {
+      const head = draw([0, T - k]).lineTo([M / 2, T - k]).lineTo([D / 2, T]).lineTo([0, T]).close().sketchOnPlane("XZ").revolve().translate([x, y, 0]);
+      assert.ok(shared(shape, head) < 1e-6, `${f.id}: the head does not go in`);
+    }
+    shape.delete();
+  }
+  const thin = buildToolStart(flanges.find((f) => f.geometry.threadedHoles.thread === "M6"), { fitMode: "plate", headSeat: "countersink", thickness: 3 });
+  assert.equal(thin.ok, false); assert.match(thin.errors.join(" "), /at least 5 mm/);
+});
+
+test("robot side: plate and wall thickness are separate", () => {
+  const f = flanges.find((x) => x.id === "kuka-kr4-r600"), g = f.geometry, both = { fitMode: "plate-spigot-collar", wallKeys: false };
+  for (const [thickness, wallThickness] of [[7.5, 3], [3, 5]]) {
+    const { shape, dims } = build(f, { ...both, thickness, wallThickness });
+    assert.ok(Math.abs(shape.boundingBox.bounds[1][2] - thickness) < 1e-6, "plate height");
+    assert.ok(Math.abs(dims.bore - (g.centreHole.diameter - 2 * tol.spigot - 2 * wallThickness)) < 1e-9); assert.ok(Math.abs(dims.collarOuter - (g.raisedSpigot.diameter + 2 * tol.collar + 2 * wallThickness)) < 1e-9);
+    assert.ok(shared(shape, bar(dims.bore - 0.01, -30, 30)) < 1e-6 && shared(shape, bar(dims.bore + 0.4, -30, 0)) > 0.1, "bore in the part itself"); shape.delete();
+  }
+  assert.match(buildToolStart(f, { ...both, wallThickness: 10 }).errors.join(" "), /Wall thickness too large/);
+  assert.ok(buildToolStart(f, { fitMode: "plate", wallThickness: 0 }).ok, "a plate has no wall");
 });

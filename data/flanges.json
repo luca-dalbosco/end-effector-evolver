@@ -7,13 +7,14 @@
       "brand": "KUKA",
       "model": "KR 4 R600",
       "status": "Needs printed verification",
-      "source": "KUKA KR 4 R600 datasheet, mounting flange drawing; centre hole confirmed by the user on the physical flange; wall pockets from the user",
+      "source": "KUKA KR 4 R600 datasheet, mounting flange drawing; centre hole confirmed by the user on the physical flange; wall pockets from the user; clamping length from KUKA PB15679 p. 31",
       "geometry": {
         "pitchCircleDiameter": 31.5,
         "threadedHoles": {
           "count": 7,
           "thread": "M5",
           "threadDepth": 5,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 45,
           "spacingDeg": 45
         },
@@ -99,6 +100,7 @@
           "count": 6,
           "thread": "M8",
           "threadDepth": 12,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 30,
           "spacingDeg": 60
         },
@@ -163,6 +165,7 @@
           "count": 7,
           "thread": "M6",
           "threadDepth": 6,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 45,
           "spacingDeg": 45
         },
