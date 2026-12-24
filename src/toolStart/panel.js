@@ -76,7 +76,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   refreshers.push(() => reveal(supports, settings.fitMode === "plate-spigot"));
   check("Sacrificial layer for hole accuracy", () => settings.sacrificialLayer, (v) => (settings.sacrificialLayer = v), () => !hasCollar(), "sacrificialLayer");
   slider("Layer height (mm)", ts.sacrificialLayer.layerHeight, () => settings.layerHeight, (v) => (settings.layerHeight = v), undefined, () => !(hasCollar() && settings.sacrificialLayer), "layerHeight");
-  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), undefined, undefined, "spigot"); // without a spigot: Full = closed plate
+  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), () => hasSpigot() || !!g()?.centreHole, undefined, "spigot"); // without a spigot: Full = closed plate; hidden when there is no hole to close
   const hasPockets = () => !!((hasSpigot() && g()?.centreHole?.wallPockets) || (hasCollar() && (g()?.raisedSpigot?.wallPockets || g()?.raisedSpigot?.wallFlats)));
   check("Wall keys (fit the flange pockets)", () => settings.wallKeys, (v) => (settings.wallKeys = v), () => !hasPockets(), "wallKeys");
   slider("Thickness (mm)", ts.thickness, () => settings.thickness, (v) => (settings.thickness = v), undefined, undefined, "thickness");
