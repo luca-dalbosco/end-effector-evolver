@@ -1,5 +1,5 @@
 // Ghost robot: a see-through robot that wears the part. Only to look at: no clicks, no export, no effect on the part.
-// The bar at the bottom of the 3D view swaps it for another robot with the same flange.
+// The box on the right of the 3D view swaps it for another robot with the same flange.
 import * as THREE from "three";
 import cfg from "../../data/robots.json";
 import { sameFlange } from "./flangeGroups.js";
@@ -38,8 +38,11 @@ export function initGhost({ scene, view, cam, orbit, list, flanges, get, pick })
     const f = get(), same = sameFlange(flanges, f), has = !!cfg.shadows[f.id]; bar.replaceChildren();
     bar.style.display = tab === "A" && (has || same.length > 1) ? "" : "none";
     const add = (tag, txt) => { const e = document.createElement(tag); e.textContent = txt; bar.append(e); return e; };
-    if (same.length > 1) { add("span", "Same flange, change robot:"); same.forEach((x) => { const b = add("button", x.model); b.classList.toggle("on", x === f); b.setAttribute("aria-pressed", x === f); b.onclick = () => x !== f && pick(x); }); }
-    else add("span", f.model);
+    if (same.length > 1) {
+      const s = document.createElement("select"); same.forEach((x) => s.add(new Option(x.model, x.id))); s.value = f.id;
+      s.onchange = () => pick(same.find((x) => x.id === s.value));
+      add("label", "Robots with the same flange").append(s);
+    }
     if (has) add("button", back ? "Back to the part" : "Show whole robot").onclick = zoom; else add("small", "No robot shadow yet");
   }
   async function refresh() {
