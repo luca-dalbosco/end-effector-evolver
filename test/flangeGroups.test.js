@@ -18,7 +18,7 @@ test("measure: 4 holes on 50 mm, and a bare 20 mm shaft", () => {
   const shaft = { id: "s", brand: "X", model: "Shaft robot", geometry: { shaft: { diameter: 20 } } }; // no shaft robot in the data yet
   assert.deepEqual(measured([...fl, shaft], 0, 20, 1).filter((f) => f.id === "s"), [shaft]);
 });
-test("a custom flange never joins a group", () => { const c = { ...by("ur3e"), id: "custom-1", custom: true }; assert.equal(sameFlange([...fl, c], c).length, 1); });
+test("a custom flange, or one with a different warning, never joins a group", () => { assert.equal(sameFlange([...fl, { ...by("ur3e"), id: "w", warning: "low load" }], by("ur3e")).length, 1); const c = { ...by("ur3e"), id: "custom-1", custom: true }; assert.equal(sameFlange([...fl, c], c).length, 1); });
 test("every robot shadow belongs to a known robot and its file exists", () => {
   const { shadows } = JSON.parse(fs.readFileSync(new URL("../data/robots.json", import.meta.url), "utf8"));
   for (const [id, file] of Object.entries(shadows)) { assert.ok(by(id), id); assert.ok(fs.existsSync(new URL("../public/" + file, import.meta.url)), file); }

@@ -17,8 +17,7 @@ function settings(o, path = "", out = []) {
 }
 
 for (const f of files) {
-  test(`${f}: valid JSON`, () => { assert.doesNotThrow(() => load(f)); });
-  test(`${f}: every range setting is consistent`, () => {
+  test(`${f}: ranges are consistent and every default is one of its options`, () => {
     for (const [p, s] of settings(load(f))) {
       assert.ok(s.min <= s.max, `${p}: min ${s.min} > max ${s.max}`);
       if (typeof s.default === "number") assert.ok(s.default >= s.min && s.default <= s.max, `${p}: default ${s.default} outside ${s.min}..${s.max}`);
@@ -29,8 +28,6 @@ for (const f of files) {
         assert.ok(r[0] >= s.min && r[1] <= s.max, `${p}.${key} ${r} outside ${s.min}..${s.max}`);
       }
     }
-  });
-  test(`${f}: every default is one of its options`, () => {
     const walk = (o, p) => {
       if (!o || typeof o !== "object") return;
       if (Array.isArray(o.options) && o.default != null && typeof o.default !== "boolean") {

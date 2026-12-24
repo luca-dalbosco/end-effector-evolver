@@ -4,7 +4,7 @@
 // The screw access face is at z = t (away from the robot).
 import opencascade from "replicad-opencascadejs";
 import { setOC, draw, makeCylinder } from "replicad";
-import ts from "../../data/toolStart.json";
+import ts from "../../data/toolStart.json" with { type: "json" };
 
 let ready = false;
 export async function initKernel(opts) {
