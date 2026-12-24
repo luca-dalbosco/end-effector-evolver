@@ -7,13 +7,14 @@
       "brand": "KUKA",
       "model": "KR 4 R600",
       "status": "Needs printed verification",
-      "source": "KUKA KR 4 R600 datasheet, mounting flange drawing; centre hole confirmed by the user on the physical flange; wall pockets from the user",
+      "source": "KUKA KR 4 R600 datasheet, mounting flange drawing; centre hole confirmed by the user on the physical flange; wall pockets from the user; clamping length from KUKA PB15679 p. 31",
       "geometry": {
         "pitchCircleDiameter": 31.5,
         "threadedHoles": {
           "count": 7,
           "thread": "M5",
           "threadDepth": 5,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 45,
           "spacingDeg": 45
         },
@@ -99,6 +100,7 @@
           "count": 6,
           "thread": "M8",
           "threadDepth": 12,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 30,
           "spacingDeg": 60
         },
@@ -163,6 +165,7 @@
           "count": 7,
           "thread": "M6",
           "threadDepth": 6,
+          "clampLengthFactor": 1.5,
           "startAngleDeg": 45,
           "spacingDeg": 45
         },
@@ -331,10 +334,11 @@
       "brand": "Fanuc",
       "model": "R-2000iB/125L",
       "status": "Needs printed verification",
-      "source": "Fanuc ISO flange wrist drawing (165F, 125L, 165R, 150U, 170CF); R-2000iC 165F flange STEP file by AnyKolab (CGTrader)",
-      "notes": "Needs printed verification",
+      "source": "Fanuc R-2000iB Series datasheet (FRA-2/09), p. 3, drawing ISO Flange Wrist 165F, 125L, 165R, 150U, 170CF",
+      "notes": "Plate only for now: the drawing does not clearly give the centre hole depth or the height of the raised spigot",
       "geometry": {
         "pitchCircleDiameter": 125,
+        "outerDiameter": 160,
         "threadedHoles": {
           "anglesDeg": [30, 90, 150, 210, 270, 330],
           "thread": "M10",
@@ -343,22 +347,12 @@
         "locatingPin": {
           "diameter": 10,
           "fit": "H7",
-          "depth": 10,
+          "depth": 12,
           "angleDeg": 0,
           "anglesDeg": [0, 180]
         },
-        "raisedSpigot": {
-          "diameter": 160,
-          "height": 10.5,
-          "wallFlats": {
-            "width": 35.553,
-            "angleDeg": 0
-          }
-        },
         "centreHole": {
-          "diameter": 80,
-          "fit": "H7",
-          "depth": 9
+          "diameter": 80
         }
       }
     },
@@ -367,10 +361,11 @@
       "brand": "Fanuc",
       "model": "R-2000iB/165F",
       "status": "Needs printed verification",
-      "source": "Fanuc ISO flange wrist drawing (165F, 125L, 165R, 150U, 170CF); R-2000iC 165F flange STEP file by AnyKolab (CGTrader)",
-      "notes": "Needs printed verification",
+      "source": "Fanuc R-2000iB Series datasheet (FRA-2/09), p. 3, drawing ISO Flange Wrist 165F, 125L, 165R, 150U, 170CF",
+      "notes": "Plate only for now: the drawing does not clearly give the centre hole depth or the height of the raised spigot",
       "geometry": {
         "pitchCircleDiameter": 125,
+        "outerDiameter": 160,
         "threadedHoles": {
           "anglesDeg": [30, 90, 150, 210, 270, 330],
           "thread": "M10",
@@ -379,22 +374,12 @@
         "locatingPin": {
           "diameter": 10,
           "fit": "H7",
-          "depth": 10,
+          "depth": 12,
           "angleDeg": 0,
           "anglesDeg": [0, 180]
         },
-        "raisedSpigot": {
-          "diameter": 160,
-          "height": 10.5,
-          "wallFlats": {
-            "width": 35.553,
-            "angleDeg": 0
-          }
-        },
         "centreHole": {
-          "diameter": 80,
-          "fit": "H7",
-          "depth": 9
+          "diameter": 80
         }
       }
     },
@@ -403,10 +388,11 @@
       "brand": "Fanuc",
       "model": "R-2000iB/165R",
       "status": "Needs printed verification",
-      "source": "Fanuc ISO flange wrist drawing (165F, 125L, 165R, 150U, 170CF); R-2000iC 165F flange STEP file by AnyKolab (CGTrader)",
-      "notes": "Needs printed verification",
+      "source": "Fanuc R-2000iB Series datasheet (FRA-2/09), p. 3, drawing ISO Flange Wrist 165F, 125L, 165R, 150U, 170CF",
+      "notes": "Plate only for now: the drawing does not clearly give the centre hole depth or the height of the raised spigot",
       "geometry": {
         "pitchCircleDiameter": 125,
+        "outerDiameter": 160,
         "threadedHoles": {
           "anglesDeg": [30, 90, 150, 210, 270, 330],
           "thread": "M10",
@@ -415,22 +401,12 @@
         "locatingPin": {
           "diameter": 10,
           "fit": "H7",
-          "depth": 10,
+          "depth": 12,
           "angleDeg": 0,
           "anglesDeg": [0, 180]
         },
-        "raisedSpigot": {
-          "diameter": 160,
-          "height": 10.5,
-          "wallFlats": {
-            "width": 35.553,
-            "angleDeg": 0
-          }
-        },
         "centreHole": {
-          "diameter": 80,
-          "fit": "H7",
-          "depth": 9
+          "diameter": 80
         }
       }
     },
@@ -439,10 +415,11 @@
       "brand": "Fanuc",
       "model": "R-2000iB/150U",
       "status": "Needs printed verification",
-      "source": "Fanuc ISO flange wrist drawing (165F, 125L, 165R, 150U, 170CF); R-2000iC 165F flange STEP file by AnyKolab (CGTrader)",
-      "notes": "Needs printed verification",
+      "source": "Fanuc R-2000iB Series datasheet (FRA-2/09), p. 3, drawing ISO Flange Wrist 165F, 125L, 165R, 150U, 170CF",
+      "notes": "Plate only for now: the drawing does not clearly give the centre hole depth or the height of the raised spigot",
       "geometry": {
         "pitchCircleDiameter": 125,
+        "outerDiameter": 160,
         "threadedHoles": {
           "anglesDeg": [30, 90, 150, 210, 270, 330],
           "thread": "M10",
@@ -451,22 +428,12 @@
         "locatingPin": {
           "diameter": 10,
           "fit": "H7",
-          "depth": 10,
+          "depth": 12,
           "angleDeg": 0,
           "anglesDeg": [0, 180]
         },
-        "raisedSpigot": {
-          "diameter": 160,
-          "height": 10.5,
-          "wallFlats": {
-            "width": 35.553,
-            "angleDeg": 0
-          }
-        },
         "centreHole": {
-          "diameter": 80,
-          "fit": "H7",
-          "depth": 9
+          "diameter": 80
         }
       }
     },
@@ -475,10 +442,11 @@
       "brand": "Fanuc",
       "model": "R-2000iB/170CF",
       "status": "Needs printed verification",
-      "source": "Fanuc ISO flange wrist drawing (165F, 125L, 165R, 150U, 170CF); R-2000iC 165F flange STEP file by AnyKolab (CGTrader)",
-      "notes": "Needs printed verification",
+      "source": "Fanuc R-2000iB Series datasheet (FRA-2/09), p. 3, drawing ISO Flange Wrist 165F, 125L, 165R, 150U, 170CF",
+      "notes": "Plate only for now: the drawing does not clearly give the centre hole depth or the height of the raised spigot",
       "geometry": {
         "pitchCircleDiameter": 125,
+        "outerDiameter": 160,
         "threadedHoles": {
           "anglesDeg": [30, 90, 150, 210, 270, 330],
           "thread": "M10",
@@ -487,22 +455,12 @@
         "locatingPin": {
           "diameter": 10,
           "fit": "H7",
-          "depth": 10,
+          "depth": 12,
           "angleDeg": 0,
           "anglesDeg": [0, 180]
         },
-        "raisedSpigot": {
-          "diameter": 160,
-          "height": 10.5,
-          "wallFlats": {
-            "width": 35.553,
-            "angleDeg": 0
-          }
-        },
         "centreHole": {
-          "diameter": 80,
-          "fit": "H7",
-          "depth": 9
+          "diameter": 80
         }
       }
     }

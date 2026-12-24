@@ -23,6 +23,7 @@ test("3MF: valid zip, every vertex and triangle, names escaped, big meshes writt
   const files = unzipSync(threeMF([tri, { name: "big", p, i }]));
   assert.ok(files["[Content_Types].xml"] && files["_rels/.rels"]);
   const xml = strFromU8(files["3D/3dmodel.model"]);
+  assert.ok(xml.includes('unit="millimeter"'), "in millimetres");
   assert.equal(xml.match(/<vertex /g).length, 3 + n);
   assert.equal(xml.match(/<triangle /g).length, 1 + n - 2);
   assert.ok(xml.includes('name="A &amp; &lt;B&gt;"'));

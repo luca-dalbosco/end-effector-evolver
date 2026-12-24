@@ -30,6 +30,10 @@ const LIBS = [
   { name: 'String.prototype.codePointAt', licence: 'MIT',
     url: 'https://github.com/mathiasbynens/String.prototype.codePointAt',
     by: 'Mathias Bynens', what: 'text helper' },
+  { name: 'KUKA robot descriptions', licence: 'Apache-2.0', url: 'https://github.com/kuka-ros/kuka_robot_descriptions',
+    by: 'KUKA Hungaria Kft.', what: 'robot shadow model (KR 4 R600), simplified and posed' },
+  { name: 'Dobot TCP-IP-ROS-6AXis', licence: 'MIT', url: 'https://github.com/Dobot-Arm/TCP-IP-ROS-6AXis',
+    by: 'Dobot', what: 'robot shadow models (Nova 2, Nova 5), simplified and posed' },
 ];
 
 // Welcome pop-up (first visit, and the footer "Tutorial" link). Edit the texts here.
@@ -106,7 +110,8 @@ const PAGES = {
       <ul>${LIBS.map(l => `<li><a href="${l.url}" target="_blank" rel="noopener">${l.name}</a>
         · ${l.licence}<br><small>${l.what} · by ${l.by}</small></li>`).join('')}</ul>
       <p><small>Open CASCADE is licensed under LGPL 2.1 with an exception. You can
-      get its source code and licence from the links above.</small></p>`,
+      get its source code and licence from the links above. The robot shadow models keep
+      their own licences: <a href="./robots/LICENSES.txt" target="_blank" rel="noopener">read them here</a>.</small></p>`,
   },
   privacy: {
     title: 'Privacy Notice',

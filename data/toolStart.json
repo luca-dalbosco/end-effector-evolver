@@ -55,9 +55,9 @@
     ]
   },
   "thickness": {
-    "description": "General thickness (t) of everything the tool start makes: plate, spigot wall and collar wall.",
+    "description": "Plate thickness (t). The default is replaced by the maker's clamping length where a flange gives one (clampLengthFactor x screw size).",
     "min": 1,
-    "max": 10,
+    "max": 15,
     "step": 0.5,
     "default": 3,
     "recommendedRange": [
@@ -65,6 +65,17 @@
       4.5
     ],
     "notRecommended": "below 1.5 (the minimum of 1 is allowed but flagged)"
+  },
+  "wallThickness": {
+    "description": "Wall thickness (w) of the holed spigot and the collar, separate from the plate.",
+    "min": 1,
+    "max": 10,
+    "step": 0.5,
+    "default": 3,
+    "recommendedRange": [
+      1.5,
+      4.5
+    ]
   },
   "tolerances": {
     "description": "Each value is an offset applied to each side of a surface (a hole grows by 2x the value in diameter, a peg shrinks by 2x the value in diameter).",
@@ -165,13 +176,13 @@
     },
     "spigot": {
       "outerDiameter": "flange centre hole diameter - 2 x spigot tolerance",
-      "boreDiameter": "spigot outer diameter - 2 x t",
+      "boreDiameter": "spigot outer diameter - 2 x w",
       "length": "shared depth",
-      "example": "KR 4 R600, t = 1.5, tolerance 0.3: outer 19.4, bore 16.4, length 5.2"
+      "example": "KR 4 R600, w = 1.5, tolerance 0.3: outer 19.4, bore 16.4, length 5.2"
     },
     "collar": {
       "innerDiameter": "flange spigot diameter + 2 x collar tolerance",
-      "outerDiameter": "inner diameter + 2 x t",
+      "outerDiameter": "inner diameter + 2 x w",
       "height": "shared depth"
     },
     "screwHole": {
@@ -219,6 +230,22 @@
       "M18": 18,
       "M20": 20
     },
+    "countersinkSource": "Flat-head screws, 90 degree head: theoretical (sharp) head diameter dk max. M3 to M20 from ISO 10642:1997 table 1, the widest flat head, so ISO 2009 and ISO 7046 screws fit too. M2 and M2.5 from the Westfield Fasteners ISO 10642 table, M1.6 from ISO 2009:2011. M18 has no value.",
+    "countersinkDiameterByScrew": {
+      "M1.6": 3.6,
+      "M2": 4.7,
+      "M2.5": 5.88,
+      "M3": 6.72,
+      "M4": 8.96,
+      "M5": 11.2,
+      "M6": 13.44,
+      "M8": 17.92,
+      "M10": 22.4,
+      "M12": 26.88,
+      "M14": 30.8,
+      "M16": 33.6,
+      "M20": 40.32
+    },
     "headDiameterMargin": 0.25,
     "diameter": {
       "start": "head diameter + 0.25",
@@ -244,7 +271,7 @@
       "countersink": {
         "angleDeg": 90,
         "rule": "Disabled if less than 1 mm of material would remain under the countersink.",
-        "message": "Less than 1 mm of material would remain under the countersink. Increase the thickness."
+        "message": "Less than 1 mm of material would remain under the countersink. Use a thickness of at least {min} mm."
       },
       "counterbore": {
         "rule": "Never disabled. Yellow warning when the head would stand proud of the plate.",

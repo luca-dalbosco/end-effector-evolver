@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { triDist2, meshBand, samplePoints } from "../src/geom/tri.js";
 import { voxelizeSolid, solidCentroid, nodalLoads } from "../src/geom/voxelize.js";
 import { convexHull } from "../src/geom/hull.js";
-import { exposed, surfaceNets } from "../src/geom/mesh.js";
-import { slotDist, keepOutDist, overhangs } from "../src/geom/keepout.js";
+import { exposed } from "../src/geom/mesh.js";
+import { slotDist, keepOutDist, keepOutMask, avoidMask, overhangs } from "../src/geom/keepout.js";
 import { loadVector } from "../src/geom/load.js";
 
 const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -37,9 +37,12 @@ test("meshBand: exact distance near the mesh, BIG far away", () => {
   assert.ok(at(-4.5, 5.5, 5.5) > 1e8);
 });
 
-test("samplePoints covers the triangles", () => {
-  const p = samplePoints(box(0, 0, 0, 10, 10, 10), 1, null);
+test("samplePoints: dense, just outside the faces, and only within the radius", () => {
+  const p = samplePoints(box(-5, -5, 0, 5, 5, 10), 1, null), out = (x, y, z) => Math.max(Math.abs(x) - 5, Math.abs(y) - 5, -z, z - 10);
   assert.ok(p.length / 3 > 6 * 100, `${p.length / 3} points`);
+  for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(out(p[i], p[i + 1], p[i + 2]) - 0.3) < 1e-6, "0.3 of a cell outside");
+  const near = samplePoints(box(-5, -5, 0, 5, 5, 10), 1, 3); assert.ok(near.length > 0);
+  for (let i = 0; i < near.length; i += 3) assert.ok(Math.hypot(near[i], near[i + 1]) <= 3 + 1e-6);
 });
 
 test("voxelizeSolid fills a box with the right number of cells", () => {
@@ -77,15 +80,6 @@ test("exposed: one voxel gives 6 squares", () => {
   assert.equal(m.i.length / 6, 6);
 });
 
-test("surfaceNets: a ball gives a closed surface (every edge used by two triangles)", () => {
-  const n = 14, f = new Float32Array(n ** 3);
-  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) f[x + n * (y + n * z)] = Math.max(0, Math.min(1, 0.5 + (4.5 - Math.hypot(x - 6.5, y - 6.5, z - 6.5)) / 2));
-  const m = surfaceNets(f, n, n, n, 1, [0, 0, 0]), edges = new Map();
-  for (let t = 0; t < m.i.length; t += 3) for (let e = 0; e < 3; e++) { const a = m.i[t + e], b = m.i[t + (e + 1) % 3], k = Math.min(a, b) + "," + Math.max(a, b); edges.set(k, (edges.get(k) || 0) + 1); }
-  assert.ok(m.i.length > 0);
-  for (const [k, v] of edges) assert.equal(v, 2, `edge ${k}`);
-});
-
 test("slotDist and keepOutDist", () => {
   const b = { x: 10, y: 0, r: 3, len: 5, z0: 5, z1: 10 };
   assert.equal(slotDist(b, 13, 0), 0); // on the slot line
@@ -95,6 +89,27 @@ test("slotDist and keepOutDist", () => {
   assert.ok(keepOutDist(k, 0, 0, 30) > 0, "above everything");
   assert.ok(keepOutDist(k, 12, 0, 7) < 0, "inside a bolt slot");
   assert.ok(keepOutDist({ ...k, bed: true }, 40, 0, 2) < 0, "below the bed when print-ready");
+});
+
+test("avoidMask: a red object is blocked with its margin, a red face only outward", () => {
+  const n = 30, at = (m, x, y, z) => m[Math.floor(x) + n * (Math.floor(y) + n * Math.floor(z))], tris = box(10, 10, 10, 20, 20, 20);
+  const obj = avoidMask([{ kind: "obj", tris, mm: 3 }], n, n, n, [0, 0, 0], 1);
+  assert.equal(at(obj, 15.5, 15.5, 15.5), 1, "inside"); assert.equal(at(obj, 22.5, 15.5, 15.5), 1, "within 3 mm"); assert.equal(at(obj, 25.5, 15.5, 15.5), 0, "beyond the margin");
+  const top = Float32Array.of(10, 10, 20, 20, 10, 20, 20, 20, 20, 10, 10, 20, 20, 20, 20, 10, 20, 20), face = avoidMask([{ kind: "face", tris: top, mm: 4 }], n, n, n, [0, 0, 0], 1); // faces up
+  assert.equal(at(face, 15.5, 15.5, 22.5), 1, "in front"); assert.equal(at(face, 15.5, 15.5, 18.5), 0, "behind"); assert.equal(at(face, 15.5, 15.5, 26.5), 0, "beyond the margin");
+});
+
+test("keepOutMask (Voxel) and keepOutDist (Bridge) block the same cells", () => {
+  const n = 30, org = [-15, -15, -10], b = { x: 6, y: 0, r: 2.2, len: 3, z0: 5, z1: 10 };
+  for (const bed of [false, true]) {
+    const k = { R: 8, zTop: 5, zMin: 0, robotR: 12, bolts: [b], bed }, m = keepOutMask(k, n, n, n, org, 1); let blocked = 0;
+    for (let c = 0; c < m.length; c++) {
+      const d = keepOutDist(k, org[0] + (c % n) + 0.5, org[1] + (Math.floor(c / n) % n) + 0.5, org[2] + Math.floor(c / (n * n)) + 0.5);
+      if (Math.abs(d) > 1e-6) assert.equal(m[c], d < 0 ? 1 : 0, `cell ${c}, distance ${d}`); blocked += m[c];
+    }
+    assert.ok(blocked > 0 && blocked < m.length);
+    assert.equal(m[Math.floor(7 + 15) + n * (15 + n * 17)], 1, "in the bolt slot, above the plate");
+  }
 });
 
 test("overhangs: a floating cell counts, a supported one does not", () => {

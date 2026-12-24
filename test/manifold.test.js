@@ -29,8 +29,17 @@ test("exposed(): two voxels touching only along an edge", () => {
   assert.deepEqual(edgeReport(exposed(mask, n, n, n, 1, [0, 0, 0])), { bad: 0, flipped: 0 });
 });
 
+test("surfaceNets(): a ball is watertight, faces outward and has the right volume", () => {
+  const n = 14, f = new Float32Array(n ** 3);
+  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) f[x + n * (y + n * z)] = Math.max(0, Math.min(1, 0.5 + (4.5 - Math.hypot(x - 6.5, y - 6.5, z - 6.5)) / 2));
+  const m = surfaceNets(f, n, n, n, 1, [0, 0, 0]), P = (k) => [m.p[3 * k], m.p[3 * k + 1], m.p[3 * k + 2]]; let vol = 0;
+  for (let t = 0; t < m.i.length; t += 3) { const [a, b, c] = [P(m.i[t]), P(m.i[t + 1]), P(m.i[t + 2])]; vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; }
+  assert.deepEqual(edgeReport(m), { bad: 0, flipped: 0 });
+  const want = (4 / 3) * Math.PI * 4.5 ** 3; assert.ok(Math.abs(vol / want - 1) < 0.1, `volume ${vol} instead of ${want}`); // negative = inside out
+});
+
 test("surfaceNets(): noisy field gives a watertight mesh", () => {
-  const n = 12, f = noisy(n, 9, 0.5); for (let c = 0; c < f.length; c++) f[c] = f[c] ? 0.6 + 0.4 * Math.random() : 0.4 * Math.random();
+  const n = 12, f = noisy(n, 9, 0.5), r = rnd(21); for (let c = 0; c < f.length; c++) f[c] = f[c] ? 0.6 + 0.4 * r() : 0.4 * r(); // repeatable
   assert.deepEqual(edgeReport(surfaceNets(f, n, n, n, 1, [0, 0, 0])), { bad: 0, flipped: 0 });
 });
 

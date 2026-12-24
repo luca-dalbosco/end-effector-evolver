@@ -20,7 +20,7 @@ const list = initObjectList({ view });
 const startGroup = new THREE.Group(); scene.add(startGroup); // the tool start lives in this group so the list can hide it
 list.add({ name: "Robotic flange", object: startGroup, deletable: false });
 
-const toolStart = initToolStart({ geo, $, startGroup, list });
+const toolStart = initToolStart({ geo, $, startGroup, list, scene3d: { scene, view, cam, orbit } });
 initFooterLinks();
 const toolEnd = initToolEnd({ scene, cam, renderer, orbit, geo, $, list, view });
 const toolConnect = initToolConnect({ scene, cam, renderer, $, getStart: toolStart.getInfo, list });

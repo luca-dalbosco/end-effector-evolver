@@ -67,7 +67,7 @@ const handlers = {
     const { mesh } = viewMesh(last, ts.viewMesh), d = r.dims;
     replyTo(m, { ok: true, warnings: r.warnings, mesh,
       dims: { plateOuter: d.plateOuter, holeD: d.holeD, headD: d.headD, seatLength: d.seat.length, bore: d.bore, depth: d.depth, collarOuter: d.collarOuter,
-              thickness: d.plateThickness, spigotOuter: d.spigotOuter, centreHole: d.centreHole, screws: d.screws, pinHole: d.hasPin && d.pinLength === null, dowelD: d.dowelD, pinAngles: d.pinAngles } }, meshBufs(mesh));
+              thickness: d.plateThickness, wall: d.wallThickness, spigotOuter: d.spigotOuter, centreHole: d.centreHole, screws: d.screws, pinHole: d.hasPin && d.pinLength === null, dowelD: d.dowelD, pinAngles: d.pinAngles } }, meshBufs(mesh));
   },
 };
 function addPart(m, s) { // a tool-end part: keep its B-rep under its id, send the view mesh and the face ranges
