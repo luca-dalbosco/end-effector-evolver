@@ -4,10 +4,10 @@ export const flangeKey = (f) => (f.custom ? f.id : text({ b: f.brand, g: f.geome
 export const sameFlange = (flanges, f) => flanges.filter((x) => flangeKey(x) === flangeKey(f));
 
 export function groupName(items) {
-  const m = items.map((f) => f.model); if (m.length < 3) return m.join(" / ");
+  const m = items.map((f) => f.model); if (m.length < 2) return m[0];
   let n = m[0].length; while (!m.every((x) => x.startsWith(m[0].slice(0, n)))) n--;
   let p = m[0].slice(0, n); if (m.some((x) => /^[a-z0-9]/i.test(x.slice(n)))) p = p.replace(/[a-z0-9]+$/i, ""); // never cut inside a word: "R-2000iB/1" → "R-2000iB"
-  return p.replace(/[\s/_-]+$/, "") || m.join(" / ");
+  p = p.replace(/[\s/_-]+$/, ""); return p.length > 2 ? p : m.join(" / "); // "Nova 5" + "Nova 2" → "Nova"; "KR" alone says too little
 }
 export function groups(flanges) { // [{ brand, groups: [{ name, items }] }]
   const by = new Map();

@@ -1,10 +1,11 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
-import { groups, sameFlange, search, measured, flangeKey } from "../src/toolStart/flangeGroups.js";
+import { groups, groupName, sameFlange, search, measured, flangeKey } from "../src/toolStart/flangeGroups.js";
 const fl = JSON.parse(fs.readFileSync(new URL("../data/flanges.json", import.meta.url), "utf8")).flanges, by = (id) => fl.find((f) => f.id === id), names = (a) => a.map((f) => f.model).sort();
 test("only identical flanges share a group", () => {
   const multi = groups(fl).flatMap((b) => b.groups).filter((g) => g.items.length > 1);
   for (const g of multi) for (const f of g.items) assert.deepEqual(f.geometry, g.items[0].geometry);
-  assert.deepEqual(multi.map((g) => g.name).sort(), ["Nova 5 / Nova 2", "R-2000iB"]);
+  assert.deepEqual(multi.map((g) => g.name).sort(), ["Nova", "R-2000iB"]);
+  assert.equal(groupName([{ model: "KR 6" }, { model: "KR 12" }]), "KR 6 / KR 12"); // a very short shared start is no name
   assert.notEqual(flangeKey(by("kuka-kr4-r600")), flangeKey(by("kuka-kr3-d1200")));
 });
 test("every robot is listed once and can be found by its exact model", () => {

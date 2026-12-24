@@ -1,5 +1,5 @@
 // Ghost robot: a see-through robot that wears the part. Only to look at: no clicks, no export, no effect on the part.
-// The box on the right of the 3D view swaps it for another robot with the same flange.
+// The box at the bottom right of the 3D view swaps it for another robot with the same flange.
 import * as THREE from "three";
 import cfg from "../../data/robots.json";
 import { sameFlange } from "./flangeGroups.js";

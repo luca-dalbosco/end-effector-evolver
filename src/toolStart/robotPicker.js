@@ -30,7 +30,7 @@ export function initRobotPicker({ host, flanges, ready, get, pick, addCustom }) 
       list.append(el("div", "rp-brand", b.brand));
       for (const g of b.groups) {
         if (g.items.length === 1) { item(g.items[0].model, g.items[0]); continue; }
-        const key = g.items[0].id, isOpen = opened.has(key), h = el("button", "rp-item" + (g.items.includes(f) ? " on" : ""), `${g.name}  (${g.items.length} models, same flange) ${isOpen ? "▴" : "▾"}`);
+        const key = g.items[0].id, isOpen = opened.has(key), h = el("button", "rp-item" + (g.items.includes(f) ? " on" : ""), `${g.name} ${isOpen ? "▴" : "▾"}`);
         h.setAttribute("aria-expanded", isOpen); h.onclick = () => { isOpen ? opened.delete(key) : opened.add(key); draw(); }; list.append(h);
         if (isOpen) g.items.forEach((x) => item(x.model, x, "rp-sub"));
       }
