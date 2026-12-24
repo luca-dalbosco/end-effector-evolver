@@ -2,38 +2,29 @@
 
 A free, open-source browser tool that designs a **3D-printable connector between a robot flange and your own part** (a gripper, a sensor, an actuator…).
 
-**100% local:** everything runs in your browser. There is no server and no account, and your files are never uploaded.
+**100% local:** everything runs in your browser. There is no server and no account, and your files are never uploaded. **Test and load your printed results. USE AT YOUR OWN RISK.**
 
 > **Use it online:** https://luca-dalbosco.github.io/end-effector-evolver/
-> (published from the `main` branch by GitHub Pages)
 
-> **Status: experimental.** Generated parts are not engineered, certified or load-rated. Check every dimension against the manufacturer datasheet, and test at low load and speed first. Use it at your own risk.
-
-> **About the name:** this software uses **no evolutionary algorithm**. "Evolver" is just a playful name: the connector grows from design rules (and, in Voxel mode, from topology optimisation), a bit as if it evolved.
-
----
+> **About the name:** this software uses **no evolutionary algorithm**. "Evolver" is just a playful name:)
 
 ## How it works: 5 steps
 
 | Tab | What you do |
 |---|---|
-| **1 Robot side** | Pick your robot and flange (or add a custom flange). Set the fit (Plate, Plate + Spigot, Plate + Spigot + Collar), thickness, screw head seats, dowel and tolerances. Export the robot side alone as STEP, STL or 3MF if you like. |
+| **1 Robot side** | Pick your robot and flange (or add a custom flange). Set the fit, thickness, screw head seats, dowel and tolerances. You can export the robot side alone as STEP, STL or 3MF if you like. |
 | **2 Tool** | Import your part as a STEP file, or add simple shapes (cube, cylinder, sphere…). Move and rotate them with the gizmo or by typing values. |
-| **3 Preparation** | Click the faces the connector may attach to (green), and the faces or objects it must keep away from (red, with an adjustable gap shown as a see-through shell). Set Flange Clearance and Bolt Clearance so screws stay reachable. |
+| **3 Preparation** | Click the faces the connector may attach to (green), and the faces or objects it must keep away from (red). Set Flange Clearance and Bolt Clearance so screws stay reachable. |
 | **4 Generation** | **Bridge**: an instant solid wrap between the robot side and the tool. **Voxel**: topology optimisation that grows a lighter structure for your payload, from Draft to Normal to Fine, with optional smoothing. |
 | **5 Export** | Save the robot side, the connector and the tool together or apart, as STL, 3MF or STEP. The connector is a mesh, so it exports as STL or 3MF only. |
 
-Tabs 1, 3, 4 and 5 have an **Advanced mode** switch for extra settings. Every tab has `?` icons that explain each setting. The **Tutorial** link in the footer walks you through it step by step.
+Tabs have an **Advanced mode** switch for extra settings. Every tab has `?` icons that explain each setting. The **Tutorial** link in the footer walks you through it step by step.
 
 ### Supported robots
 
-| Brand | Model | Status |
-|---|---|---|
-| KUKA | KR 4 R600 | Needs printed verification |
-| KUKA | KR 180 R2500 | Needs printed verification |
-| Universal Robots | UR3e | Needs printed verification |
+**CURRENTLY WORK IN PROGRESS. FOCUSING ON LATINAMERICAN ROBOTS FIRST:)**
 
-Flange numbers come only from manufacturer datasheets. Your robot is missing? Use **Brand → + Add custom flange…** (it is saved in your browser only), or [open an issue](https://github.com/luca-dalbosco/end-effector-evolver/issues) with the datasheet.
+Flange numbers come only from manufacturer datasheets. Your robot is missing? Use **Brand → + Add custom flange…** (it is saved in your browser only), or [open an issue](https://github.com/luca-dalbosco/end-effector-evolver/issues) with the datasheet, happy to include additions.
 
 ### Shortcuts
 
@@ -45,24 +36,11 @@ Flange numbers come only from manufacturer datasheets. Your robot is missing? Us
 | `Shift` + click (tab 3) | Quick avoid: mark a face red |
 | Right-click (tab 3) | Clear the green or red item under the cursor |
 
----
-
 ## Run it on your computer
 
 1. Install [Node.js](https://nodejs.org) (LTS).
 2. In this folder, run `npm install` once.
 3. Run `npm run dev` and open the address it prints (usually http://localhost:5173).
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the app locally, reloads on changes |
-| `npm test` | Runs the automated checks (Node's built-in test runner, folder `test/`) |
-| `npm run build` | Builds the static site into `dist/` |
-| `npm run preview` | Serves the built `dist/` to check it before publishing |
-
-**Publishing:** every push to `main` runs [.github/workflows/pages.yml](.github/workflows/pages.yml): it runs the tests, builds the site and publishes it on GitHub Pages. One-time setup on GitHub: *Settings → Pages → Source: GitHub Actions*.
-
----
 
 ## Project structure
 
@@ -95,13 +73,13 @@ third-party-licenses/ licence texts of the libraries used
 
 ### How Voxel generation works
 
-Voxel uses topology optimisation (SIMP) with a density filter and an optimality-criteria update. A matrix-free finite-element solver with a multigrid preconditioner finds the stiffness. The optional print-ready filter follows Langelaar (2017), *An additive manufacturing filter for topology optimization of print-ready designs*. All algorithms are written from the papers, not copied from other projects. All heavy work runs in background workers, so the page stays responsive.
+Voxel uses topology optimisation (SIMP) with a density filter and an optimality-criteria update. A matrix-free finite-element solver with a multigrid preconditioner finds the stiffness. The optional print-ready filter follows Langelaar (2017), *An additive manufacturing filter for topology optimization of print-ready designs*. All heavy work runs in background workers, so the page stays responsive.
+
+---
 
 ### Libraries
 
 [three.js](https://github.com/mrdoob/three.js) (3D view), [Replicad](https://github.com/sgenoud/replicad) with [OpenCascade](https://dev.opencascade.org) (CAD geometry), [fflate](https://github.com/101arrowz/fflate) (zip / 3MF). The full list is under *Credits* in the app footer and in `third-party-licenses/`.
-
----
 
 ## Contributing and contact
 
