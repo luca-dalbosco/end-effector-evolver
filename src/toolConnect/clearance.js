@@ -23,7 +23,8 @@ export function initClearance(C, host) {
     if (sc && sc.headH) {
       const len = Math.max(0, st.dims.headD + S.bl), slot = S.bshape === "slot" ? Math.max(0, S.bslot) : 0, r = Math.max(0.1, (st.dims.headD + S.bd) / 2);
       sc.angles.forEach((a) => bolts.push({ x: sc.pcdR * Math.cos((a * Math.PI) / 180), y: sc.pcdR * Math.sin((a * Math.PI) / 180), r, z0: 0, z1: t + len, len: slot, pin: false })); // from the plate bottom: covers the whole bolt through the plate, seat included
-      if (st.dims.pinHole) bolts.push({ x: sc.pcdR, y: 0, r: Math.max(0.1, (st.dims.dowelD + tc.bolt.diameterMarginMm + S.bd) / 2), z0: 0, z1: t + len, len: slot, pin: true }); // the dowel sits on the pitch circle at angle 0
+      if (st.dims.pinHole) for (const a of st.dims.pinAngles ?? [0]) // every dowel sits on the pitch circle
+        bolts.push({ x: sc.pcdR * Math.cos((a * Math.PI) / 180), y: sc.pcdR * Math.sin((a * Math.PI) / 180), r: Math.max(0.1, (st.dims.dowelD + tc.bolt.diameterMarginMm + S.bd) / 2), z0: 0, z1: t + len, len: slot, pin: true });
     }
     return { R, zTop: t, zMin, robotR: R + C.robot.mm, bolts: bolts.length ? bolts : null, bed: S.print };
   };
@@ -63,7 +64,7 @@ export function initClearance(C, host) {
   rr.el.style.marginTop = "14px"; host.append(rr.el); C.refreshers.push(rr.refresh);
   C.refreshers.push(() => {
     bsSel.value = S.bshape;
-    const b = C.keepOut()?.bolts, sc = b?.filter((x) => !x.pin), pin = b?.find((x) => x.pin);
-    boltInfo.textContent = b ? `Above each of the ${sc.length} screws${S.bshape === "slot" ? `, as a slot running ${S.bslot} mm outward` : ""}.` + (pin ? ` Above the dowel: Ø ${(2 * pin.r).toFixed(2)} mm.` : "") : "No screw data for this flange.";
+    const b = C.keepOut()?.bolts, sc = b?.filter((x) => !x.pin), pin = b?.find((x) => x.pin), pins = b?.filter((x) => x.pin).length;
+    boltInfo.textContent = b ? `Above each of the ${sc.length} screws${S.bshape === "slot" ? `, as a slot running ${S.bslot} mm outward` : ""}.` + (pin ? ` Above ${pins > 1 ? `each of the ${pins} dowels` : "the dowel"}: Ø ${(2 * pin.r).toFixed(2)} mm.` : "") : "No screw data for this flange.";
   });
 }

@@ -331,6 +331,6 @@ export function buildToolStart(flange, userSettings = {}) {
             bore: hasSpigot ? bore : null, hasPin, collarInner: hasCollar ? collarInner : null,
             collarOuter: hasCollar ? collarOuter : null, depth: hasSpigot || hasCollar ? depth : null, pinLength, centreHole: hasSpigot ? null : 2 * rb,
             dowelD, keyCount, profile, chamferCuts, chamfer: { robot: chRobot, away: chAway, size: c },
-            screws: { pcdR, angles, headH: head ? head.h : 0 } },
+            screws: { pcdR, angles, headH: head ? head.h : 0 }, pinAngles: g.locatingPin?.anglesDeg ?? [0] },
   };
 }

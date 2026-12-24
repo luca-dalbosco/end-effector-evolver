@@ -154,7 +154,7 @@
       "brand": "KUKA",
       "model": "KMR iisy / LBR iisy (ISO flange)",
       "status": "Needs printed verification",
-      "source": "KUKA PB12256 (LBR iisy 3 R760 assembly instructions, V7), Fig. 12-9 p. 95. ISO 9409-1-50-7-M6",
+      "source": "KUKA PB12256 (LBR iisy 3 R760 assembly instructions, V7), Fig. 12-9 p. 95. ISO 9409-1-50-7-M6; centre hole from the KUKA STEP file (FI19176, LBR iisy 3 R760 V04)",
       "notes": "The ISO output flange is an optional part (0000-335-995): check the robot has it",
       "geometry": {
         "pitchCircleDiameter": 50,
@@ -171,6 +171,10 @@
           "fit": "H7",
           "depth": 6,
           "angleDeg": 0
+        },
+        "centreHole": {
+          "diameter": 31.5,
+          "depth": 6
         }
       }
     },
