@@ -1,0 +1,8 @@
+{
+  "measureToleranceMm": 1,
+  "shadows": {
+    "kuka-kr4-r600": "robots/kuka-kr4-r600.glb",
+    "dobot-nova-2": "robots/dobot-nova-2.glb",
+    "dobot-nova-5": "robots/dobot-nova-5.glb"
+  }
+}

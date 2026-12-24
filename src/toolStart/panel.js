@@ -9,8 +9,10 @@ import { record } from "../history.js";
 import { store } from "../store.js";
 import { meshFrom } from "../viewer.js";
 import { initFlangeForm } from "./flangeForm.js";
+import { initRobotPicker } from "./robotPicker.js";
+import { initGhost } from "./ghost.js";
 
-export function initToolStart({ geo, $, startGroup, list }) {
+export function initToolStart({ geo, $, startGroup, list, scene3d }) {
   // saved custom flanges: a broken or old entry is skipped instead of stopping the app
   const saved = store.json("customFlanges", []), savedFlanges = Array.isArray(saved) ? saved.filter((f) => f?.id && f.geometry?.pitchCircleDiameter > 0 && f.geometry.threadedHoles) : [];
   const flanges = [...flangeData.flanges, ...savedFlanges];
@@ -53,19 +55,16 @@ export function initToolStart({ geo, $, startGroup, list }) {
   const restore = (sn) => { cur.flange = sn.flange; Object.assign(settings, structuredClone(sn.settings)); refreshAll(); schedule(); };
   function undoable(label, text, before) { const a = snap(); record(`${label}: ${text}`, () => restore(before), () => restore(a)); }
 
-  // robot menus: brand, then model
-  const ADD = { id: "__add", label: "+ Add custom flange…" };
+  // robot field (robotPicker.js) and the see-through robot (ghost.js)
   const openForm = initFlangeForm(Object.keys(ts.screwClearance.headDiameterByScrew), (f) => {
     flanges.push(f);
     if (!store.set("customFlanges", JSON.stringify(flanges.filter((x) => x.custom || x.brand === "Custom")))) $("msg").replaceChildren(line("warn", "⚠ This browser blocks storage: the custom flange works now but is gone after a reload."));
     cur.flange = f; fixSettings(); refreshAll(); schedule();
   }, refreshAll);
-  const brands = () => [...new Set(flanges.map((f) => f.brand)), ADD];
-  const models = () => flanges.filter((f) => f.brand === cur.flange.brand);
   sec("Robot");
-  select("Brand", brands, () => cur.flange.brand, (v) => { if (v === ADD.id) return openForm(); cur.flange = flanges.find((f) => f.brand === v && ready(f)) ?? flanges.find((f) => f.brand === v); fixSettings(); }, undefined, (b) => b.id === ADD.id || flanges.some((f) => f.brand === b && ready(f)));
-  select("Robot model", () => [...models().map((f) => ({ id: f.id, label: f.model + (ready(f) ? "" : " (data needed)") })), ADD], () => cur.flange.id,
-    (v) => { if (v === ADD.id) return openForm(); cur.flange = flanges.find((f) => f.id === v); fixSettings(); }, undefined, (o) => o.id === ADD.id || ready(flanges.find((f) => f.id === o.id)));
+  const pick = (f) => { const b = snap(); cur.flange = f; fixSettings(); refreshAll(); schedule(); undoable("Robot", f.model, b); };
+  refreshers.push(initRobotPicker({ host, flanges, ready, get: () => cur.flange, pick, addCustom: openForm }));
+  const ghost = initGhost({ ...scene3d, list, flanges, get: () => cur.flange, pick }); refreshers.push(ghost.refresh);
   const hasSocket = () => g()?.centreHole?.depth > 0; // a centre hole without a known depth only cuts the Plate hole
   const hasSpigot = () => settings.fitMode.startsWith("plate-spigot"), hasCollar = () => settings.fitMode.endsWith("collar");
   const fitOk = (o) => (!o.id.startsWith("plate-spigot") || hasSocket()) && (!o.id.endsWith("collar") || !!g()?.raisedSpigot);

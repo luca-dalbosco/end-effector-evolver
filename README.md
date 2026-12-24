@@ -24,7 +24,7 @@ Tabs have an **Advanced mode** switch for extra settings. Every tab has `?` icon
 
 **CURRENTLY WORK IN PROGRESS. FOCUSING ON LATINAMERICAN ROBOTS FIRST:)**
 
-Flange numbers come only from manufacturer datasheets. Your robot is missing? Use **Brand → + Add custom flange…** (it is saved in your browser only), or [open an issue](https://github.com/luca-dalbosco/end-effector-evolver/issues) with the datasheet, happy to include additions.
+Flange numbers come only from manufacturer datasheets. Your robot is missing? Use **Robot → + Add custom flange…** (it is saved in your browser only), or [open an issue](https://github.com/luca-dalbosco/end-effector-evolver/issues) with the datasheet, happy to include additions.
 
 ### Shortcuts
 
@@ -90,6 +90,6 @@ Voxel uses topology optimisation (SIMP) with a density filter and an optimality-
 
 Copyright © 2026 Luca Dalbosco and contributors. Released under the **GNU General Public License v3.0 or later** (see [LICENSE](LICENSE)). The parts you generate are yours.
 
-Robot brand and model names belong to their owners; this project is not affiliated with them. Open CASCADE is licensed under LGPL 2.1 with an exception.
+Robot brand and model names belong to their owners; this project is not affiliated with them. Open CASCADE is licensed under LGPL 2.1 with an exception. The see-through robot models in `public/robots/` keep their own licences (KUKA Hungaria: Apache-2.0, Dobot: MIT), see `public/robots/LICENSES.txt`.
 
 Designed by Luca Dalbosco · co-coded with Claude Code.

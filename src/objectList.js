@@ -49,8 +49,8 @@ export function initObjectList({ view }) {
       const r = el("div", "display:flex;gap:4px;align-items:center;padding:2px;border-radius:3px"); it.row = r;
       const name = el("span", "flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"); name.textContent = it.name; name.title = "Click to select, double-click to rename";
       name.onclick = () => select(it); name.ondblclick = () => rename(it, name);
-      const vis = el("button", "margin:0;padding:4px 6px"); vis.innerHTML = ICON[it.vis]; vis.title = TIP[it.vis]; vis.onclick = () => { it.vis = (it.vis + 1) % 3; apply(it); render(); };
-      const del = el("button", "margin:0;padding:4px 6px"); del.innerHTML = TRASH; del.title = it.deletable ? "Delete" : "The robotic flange cannot be deleted";
+      const vis = el("button", "margin:0;padding:4px 6px"); vis.innerHTML = ICON[it.vis]; vis.title = it.object.userData.twoState && !it.vis ? "Visible (click to hide)" : TIP[it.vis]; vis.onclick = () => { it.vis = it.object.userData.twoState ? (it.vis ? 0 : 2) : (it.vis + 1) % 3; apply(it); render(); };
+      const del = el("button", "margin:0;padding:4px 6px"); del.innerHTML = TRASH; del.title = it.deletable ? "Delete" : "This row cannot be deleted";
       if (it.deletable) del.onclick = () => remove(it); else { del.disabled = true; del.style.opacity = ".35"; }
       r.append(name, vis, del); menu.append(r);
     });
