@@ -32,7 +32,7 @@ export function initViewer(view) {
   const setTheme = (light) => { document.body.classList.toggle("light", light); scene.background = new THREE.Color(light ? 0xf4f4f4 : 0x1e1f22); tb.textContent = light ? "☾" : "☀"; store.set("theme", light ? "light" : "dark"); };
   tb.onclick = () => setTheme(!document.body.classList.contains("light"));
   Object.assign(tb.style, { position: "absolute", top: "40px", left: "8px", width: "32px", fontSize: "16px" }); view.append(tb); setTheme(store.get("theme") === "light");
-  const cam = new THREE.PerspectiveCamera(40, 1, 1, 2000); cam.up.set(0, 0, 1); cam.position.set(90, -90, 70);
+  const cam = new THREE.PerspectiveCamera(40, 1, 1, 12000); cam.up.set(0, 0, 1); cam.position.set(90, -90, 70);
   const orbit = new OrbitControls(cam, renderer.domElement);
   // turntable: the view turns slowly around the model (a viewing option, not a video)
   const sp = Object.assign(document.createElement("button"), { title: "Turntable: turn the view around the model", textContent: "⟳" });

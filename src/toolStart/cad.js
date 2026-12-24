@@ -4,7 +4,8 @@
 // The screw access face is at z = t (away from the robot).
 import opencascade from "replicad-opencascadejs";
 import { setOC, draw, makeCylinder } from "replicad";
-import ts from "../../data/toolStart.json";
+import ts from "../../data/toolStart.json" with { type: "json" };
+import { clampLength } from "./thickness.js";
 
 let ready = false;
 export async function initKernel(opts) {
@@ -28,7 +29,8 @@ export const DEFAULT_SETTINGS = {
   fitMode: ts.fitMode.default, // plate | plate-collar | plate-spigot | plate-spigot-collar
   sacrificialLayer: ts.sacrificialLayer.default, // collar modes: skin across the bridged holes
   layerHeight: ts.sacrificialLayer.layerHeight.default,
-  thickness: ts.thickness.default,
+  thickness: ts.thickness.default, // plate
+  wallThickness: ts.wallThickness.default, // holed spigot and collar
   tolerances: Object.fromEntries(Object.entries(TOL).filter(([, v]) => typeof v === "object").map(([k, v]) => [k, v.default])),
   plateMargin: ts.plateEdgeMargin.default,
   spigotStyle: ts.spigotStyle.default,
@@ -118,7 +120,7 @@ export function buildToolStart(flange, userSettings = {}) {
   const chRobot = !!s.chamfer.robotFacing;
   const chAway = !!s.chamfer.awayFacing;
   const g = flange.geometry;
-  const t = s.thickness;
+  const t = s.thickness, w = s.wallThickness;
   const warnings = [];
   const errors = [];
   const hasSpigot = s.fitMode.startsWith("plate-spigot");
@@ -134,17 +136,25 @@ export function buildToolStart(flange, userSettings = {}) {
   const tol = s.tolerances;
 
   const th = ts.thickness, rng = (v, r) => v >= r[0] && v <= r[1];
-  if (t < th.min || t > th.max) errors.push(`Thickness must be between ${th.min} and ${th.max} mm.`);
-  if (t < th.recommendedRange[0]) warnings.push(`Thickness below ${th.recommendedRange[0]} mm is not recommended.`);
+  if (t < th.min || t > th.max) errors.push(`Plate thickness must be between ${th.min} and ${th.max} mm.`);
+  if (t < th.recommendedRange[0]) warnings.push(`Plate thickness below ${th.recommendedRange[0]} mm is not recommended.`);
   if ((chRobot || chAway) && t < 3 * c - EPS)
-    errors.push(`Thickness too small for ${c} mm chamfers (minimum ${+(3 * c).toFixed(2)} mm).`);
+    errors.push(`Plate thickness too small for ${c} mm chamfers (minimum ${+(3 * c).toFixed(2)} mm).`);
+  if (hasCollar || (hasSpigot && s.spigotStyle !== "full")) { // a wall is made
+    const wt = ts.wallThickness;
+    if (!(w >= wt.min && w <= wt.max)) errors.push(`Wall thickness must be between ${wt.min} and ${wt.max} mm.`);
+    if (w < wt.recommendedRange[0]) warnings.push(`Wall thickness below ${wt.recommendedRange[0]} mm is not recommended.`);
+    if (chRobot && w < 3 * c - EPS) errors.push(`Wall thickness too small for ${c} mm chamfers (minimum ${+(3 * c).toFixed(2)} mm).`);
+  }
 
   const screw = g.threadedHoles.thread; // e.g. "M5"
   const M = parseFloat(screw.slice(1));
   const head = SCREW_HEADS[screw];
   if (!head) errors.push(`No ISO 4762 head data for ${screw}.`);
   const holeD = M + 2 * tol.screwHole;
-  const headD = s.headDiameter ?? (head ? head.d + HEAD_MARGIN : holeD);
+  const sinkD = sc.countersinkDiameterByScrew[screw], sunk = s.headSeat === "countersink"; // flat heads are wider than socket heads
+  if (sunk && !sinkD) errors.push(`No flat-head size for ${screw}: choose another screw head seat.`);
+  const headD = s.headDiameter ?? (sunk && sinkD ? sinkD + HEAD_MARGIN : head ? head.d + HEAD_MARGIN : holeD);
   const bad = TOL.screwHole.notRecommendedRange;
   if (rng(tol.screwHole, bad)) warnings.push(`Screw hole tolerance ${bad[0]} to ${bad[1]} is not recommended.`);
 
@@ -160,22 +170,24 @@ export function buildToolStart(flange, userSettings = {}) {
   } else if (s.headSeat === "countersink") {
     seat.length = (headD - holeD) / 2; // 90 degree countersink
     if (t - seat.length < MIN_REMAINING - EPS)
-      errors.push("Less than 1 mm of material would remain under the countersink. Increase the thickness.");
+      errors.push(`Less than 1 mm of material would remain under the countersink. Use a thickness of at least ${Math.ceil((seat.length + MIN_REMAINING - EPS) / th.step) * th.step} mm.`);
   }
+  const clamp = clampLength(g), under = t - (s.headSeat === "counterbore" ? seat.length : 0); // the cone of a flat-head screw is part of the clamped length
+  if (clamp && under < clamp - EPS) warnings.push(`The robot maker asks for at least ${clamp} mm of material under the screw head. Now it is ${+under.toFixed(2)} mm.`);
 
   // Spigot / collar / depth
   const spigotOuter = hasCentre ? g.centreHole.diameter - 2 * tol.spigot : 0;
   const full = s.spigotStyle === "full";
-  const bore = full ? 0 : spigotOuter - 2 * t;
+  const bore = full ? 0 : spigotOuter - 2 * w;
   const collarInner = hasRaised ? g.raisedSpigot.diameter + 2 * tol.collar : 0;
-  const collarOuter = collarInner + 2 * t;
+  const collarOuter = collarInner + 2 * w;
   // Plate + Collar never enters the centre hole, so only the raised spigot height limits it
   const baseDepth = Math.min((hasCollar && !hasSpigot ? null : g.centreHole?.depth) ?? Infinity, g.raisedSpigot?.height ?? Infinity);
   const tolsUsed = [];
   if (hasSpigot) tolsUsed.push(tol.spigot);
   if (hasCollar) tolsUsed.push(tol.collar);
   const depth = baseDepth - (tolsUsed.length ? Math.max(...tolsUsed) : 0);
-  if (hasSpigot && !full && bore <= 0) errors.push("Thickness too large: the spigot bore would close completely.");
+  if (hasSpigot && !full && bore <= 0) errors.push("Wall thickness too large: the spigot bore would close completely.");
   const recS = TOL.spigot.recommendedRange, recC = TOL.collar.recommendedRange;
   if (hasSpigot && !rng(tol.spigot, recS)) warnings.push(`Spigot tolerance outside the recommended ${recS[0]} to ${recS[1]} mm.`);
   if (hasCollar && !rng(tol.collar, recC)) warnings.push(`Collar tolerance outside the recommended ${recC[0]} to ${recC[1]} mm.`);
@@ -327,10 +339,10 @@ export function buildToolStart(flange, userSettings = {}) {
     shape: body,
     warnings,
     errors,
-    dims: { plateOuter, plateThickness: t, holeD, headD, seat, spigotOuter: hasSpigot ? spigotOuter : null,
+    dims: { plateOuter, plateThickness: t, wallThickness: w, holeD, headD, seat, spigotOuter: hasSpigot ? spigotOuter : null,
             bore: hasSpigot ? bore : null, hasPin, collarInner: hasCollar ? collarInner : null,
             collarOuter: hasCollar ? collarOuter : null, depth: hasSpigot || hasCollar ? depth : null, pinLength, centreHole: hasSpigot ? null : 2 * rb,
             dowelD, keyCount, profile, chamferCuts, chamfer: { robot: chRobot, away: chAway, size: c },
-            screws: { pcdR, angles, headH: head ? head.h : 0 } },
+            screws: { pcdR, angles, headH: head ? head.h : 0 }, pinAngles: g.locatingPin?.anglesDeg ?? [0] },
   };
 }

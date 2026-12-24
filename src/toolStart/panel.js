@@ -9,15 +9,18 @@ import { record } from "../history.js";
 import { store } from "../store.js";
 import { meshFrom } from "../viewer.js";
 import { initFlangeForm } from "./flangeForm.js";
+import { initRobotPicker } from "./robotPicker.js";
+import { initGhost } from "./ghost.js";
+import { defaultThickness, recommendedThickness } from "./thickness.js";
 
-export function initToolStart({ geo, $, startGroup, list }) {
+export function initToolStart({ geo, $, startGroup, list, scene3d }) {
   // saved custom flanges: a broken or old entry is skipped instead of stopping the app
   const saved = store.json("customFlanges", []), savedFlanges = Array.isArray(saved) ? saved.filter((f) => f?.id && f.geometry?.pitchCircleDiameter > 0 && f.geometry.threadedHoles) : [];
   const flanges = [...flangeData.flanges, ...savedFlanges];
   const ready = (f) => f.status !== "needs data";
   const cur = { flange: flanges.find(ready) };
   const tolCfg = ts.tolerances;
-  const settings = { fitMode: ts.fitMode.default, thickness: ts.thickness.default, dowelMode: ts.dowel.mode.default, headSeat: ts.screwClearance.headSeat.default,
+  const settings = { fitMode: ts.fitMode.default, thickness: defaultThickness(cur.flange.geometry), wallThickness: ts.wallThickness.default, dowelMode: ts.dowel.mode.default, headSeat: ts.screwClearance.headSeat.default,
     sacrificialLayer: ts.sacrificialLayer.default, layerHeight: ts.sacrificialLayer.layerHeight.default,
     plateMargin: ts.plateEdgeMargin.default, spigotStyle: ts.spigotStyle.default, wallKeys: ts.wallKeys.default, chamfer: { robotFacing: false, awayFacing: false, size: ts.chamfer.size.default },
     tolerances: Object.fromEntries(Object.entries(tolCfg).filter(([, v]) => typeof v === "object").map(([k, v]) => [k, v.default])) };
@@ -44,7 +47,7 @@ export function initToolStart({ geo, $, startGroup, list }) {
   }
   function check(label, get, set, hidden, helpId) { const l = document.createElement("label"), c = document.createElement("input"); c.type = "checkbox"; c.onchange = () => { const b = snap(); set(c.checked); refreshAll(); schedule(); undoable(plain(label), c.checked ? "on" : "off", b); }; l.append(c, " " + label); if (helpId) l.append(help(helpId)); row("", l, () => true, hidden); refreshers.push(() => (c.checked = get())); }
   function slider(label, cfg, get, set, used = () => true, hidden = () => false, helpId) {
-    const nr = numberRow({ label, cfg, help: helpId, get, set, live: refreshAll, commit: schedule, clamp: () => !advanced, note: recNote(cfg), hidden: () => hidden() || !used(), lockSlider: () => advanced });
+    const nr = numberRow({ label, cfg, help: helpId, get, set, live: refreshAll, commit: schedule, clamp: () => !advanced, note: cfg.note ?? recNote(cfg), hidden: () => hidden() || !used(), lockSlider: () => advanced });
     host.append(nr.el); refreshers.push(nr.refresh);
   }
   const refreshAll = () => refreshers.forEach((f) => f());
@@ -53,22 +56,23 @@ export function initToolStart({ geo, $, startGroup, list }) {
   const restore = (sn) => { cur.flange = sn.flange; Object.assign(settings, structuredClone(sn.settings)); refreshAll(); schedule(); };
   function undoable(label, text, before) { const a = snap(); record(`${label}: ${text}`, () => restore(before), () => restore(a)); }
 
-  // robot menus: brand, then model
-  const ADD = { id: "__add", label: "+ Add custom flange…" };
+  // robot field (robotPicker.js) and the see-through robot (ghost.js)
   const openForm = initFlangeForm(Object.keys(ts.screwClearance.headDiameterByScrew), (f) => {
     flanges.push(f);
     if (!store.set("customFlanges", JSON.stringify(flanges.filter((x) => x.custom || x.brand === "Custom")))) $("msg").replaceChildren(line("warn", "⚠ This browser blocks storage: the custom flange works now but is gone after a reload."));
-    cur.flange = f; fixSettings(); refreshAll(); schedule();
+    setFlange(f); refreshAll(); schedule();
   }, refreshAll);
-  const brands = () => [...new Set(flanges.map((f) => f.brand)), ADD];
-  const models = () => flanges.filter((f) => f.brand === cur.flange.brand);
   sec("Robot");
-  select("Brand", brands, () => cur.flange.brand, (v) => { if (v === ADD.id) return openForm(); cur.flange = flanges.find((f) => f.brand === v && ready(f)) ?? flanges.find((f) => f.brand === v); fixSettings(); }, undefined, (b) => b.id === ADD.id || flanges.some((f) => f.brand === b && ready(f)));
-  select("Robot model", () => [...models().map((f) => ({ id: f.id, label: f.model + (ready(f) ? "" : " (data needed)") })), ADD], () => cur.flange.id,
-    (v) => { if (v === ADD.id) return openForm(); cur.flange = flanges.find((f) => f.id === v); fixSettings(); }, undefined, (o) => o.id === ADD.id || ready(flanges.find((f) => f.id === o.id)));
+  const pick = (f) => { const b = snap(); setFlange(f); refreshAll(); schedule(); undoable("Robot", f.model, b); };
+  refreshers.push(initRobotPicker({ host, flanges, ready, get: () => cur.flange, pick, addCustom: openForm }));
+  const ghost = initGhost({ ...scene3d, list, flanges, get: () => cur.flange, pick }); refreshers.push(ghost.refresh);
   const hasSocket = () => g()?.centreHole?.depth > 0; // a centre hole without a known depth only cuts the Plate hole
   const hasSpigot = () => settings.fitMode.startsWith("plate-spigot"), hasCollar = () => settings.fitMode.endsWith("collar");
   const fitOk = (o) => (!o.id.startsWith("plate-spigot") || hasSocket()) && (!o.id.endsWith("collar") || !!g()?.raisedSpigot);
+  function setFlange(f) { // the thickness follows the robot until it is changed by hand
+    if (settings.thickness === defaultThickness(g())) settings.thickness = defaultThickness(f.geometry);
+    cur.flange = f; fixSettings();
+  }
   function fixSettings() { if (!fitOk({ id: settings.fitMode })) settings.fitMode = "plate"; if (!hasSpigot()) settings.dowelMode = "hole"; }
   sec("Fit");
   select("Fit mode", () => ts.fitMode.options, () => settings.fitMode, (v) => { settings.fitMode = v; fixSettings(); }, undefined, fitOk, "fitMode");
@@ -76,10 +80,11 @@ export function initToolStart({ geo, $, startGroup, list }) {
   refreshers.push(() => reveal(supports, settings.fitMode === "plate-spigot"));
   check("Sacrificial layer for hole accuracy", () => settings.sacrificialLayer, (v) => (settings.sacrificialLayer = v), () => !hasCollar(), "sacrificialLayer");
   slider("Layer height (mm)", ts.sacrificialLayer.layerHeight, () => settings.layerHeight, (v) => (settings.layerHeight = v), undefined, () => !(hasCollar() && settings.sacrificialLayer), "layerHeight");
-  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), undefined, undefined, "spigot"); // without a spigot: Full = closed plate
+  select("Spigot", () => ts.spigotStyle.options, () => settings.spigotStyle, (v) => (settings.spigotStyle = v), () => hasSpigot() || !!g()?.centreHole, undefined, "spigot"); // without a spigot: Full = closed plate; hidden when there is no hole to close
   const hasPockets = () => !!((hasSpigot() && g()?.centreHole?.wallPockets) || (hasCollar() && (g()?.raisedSpigot?.wallPockets || g()?.raisedSpigot?.wallFlats)));
   check("Wall keys (fit the flange pockets)", () => settings.wallKeys, (v) => (settings.wallKeys = v), () => !hasPockets(), "wallKeys");
-  slider("Thickness (mm)", ts.thickness, () => settings.thickness, (v) => (settings.thickness = v), undefined, undefined, "thickness");
+  slider("Plate thickness (mm)", { ...ts.thickness, note: "", get recommendedRange() { return recommendedThickness(g()); } }, () => settings.thickness, (v) => (settings.thickness = v), undefined, undefined, "thickness");
+  slider("Wall thickness (mm)", ts.wallThickness, () => settings.wallThickness, (v) => (settings.wallThickness = v), () => hasCollar() || (hasSpigot() && settings.spigotStyle !== "full"), undefined, "wallThickness");
   slider("Plate edge margin (mm)", ts.plateEdgeMargin, () => settings.plateMargin, (v) => (settings.plateMargin = v), undefined, undefined, "plateMargin");
   select("Dowel", () => ts.dowel.mode.options, () => settings.dowelMode, (v) => (settings.dowelMode = v), () => !!g()?.locatingPin && hasSpigot(), undefined, "dowel"); // without a spigot the only choice is the hole
   select("Screw head seat", () => ts.screwClearance.headSeat.options, () => settings.headSeat, (v) => (settings.headSeat = v), undefined, undefined, "headSeat");

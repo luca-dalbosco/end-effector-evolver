@@ -154,7 +154,7 @@ export function initRun(C) {
   C.inputSig = () => JSON.stringify([C.picked.map((p) => p.key), C.avoid.map((a) => [a.key, a.mm]),
     list.items().filter((i) => i.deletable !== false).map((i) => [i.id, i.object.position.toArray().map(r3), [i.object.rotation.x, i.object.rotation.y, i.object.rotation.z].map(r3)]),
     S.band, S.budget, S.print, S.conn, S.bd, S.bl, S.bshape, S.bslot, C.robot.mm, getStart()?.dims]);
-  const startR = (d) => (S.conn === "partial" ? (d.spigotOuter ? d.spigotOuter / 2 : d.centreHole / 2 + d.thickness) : null);
+  const startR = (d) => (S.conn === "partial" ? (d.spigotOuter ? d.spigotOuter / 2 : d.centreHole / 2 + d.wall) : null);
 
   C.run = () => { // after any change: the bridge (Bridge) or the design space (Voxel)
     C.renderAvoid(); const st = getStart();
