@@ -12,3 +12,6 @@ secrets.env
 
 # Build output
 dist/
+
+# Manufacturer PDFs and CAD files: local only (copyright)
+datasheets/
